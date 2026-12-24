@@ -1,0 +1,102 @@
+{
+ "name": "heer",
+ "productName": "Heer",
+ "version": "1.0.0",
+ "description": "Heer, a private AI assistant that talks Bangla and English and lives on your own computer",
+ "author": "Amir",
+ "license": "MIT",
+ "type": "module",
+ "main": "main.cjs",
+ "engines": {
+  "node": ">=22.13"
+ },
+ "scripts": {
+  "start": "electron .",
+  "web": "node server.js",
+  "test": "node --test test.mjs",
+  "dist": "electron-builder --publish never"
+ },
+ "dependencies": {
+  "@ricky0123/vad-web": "^0.0.31",
+  "adhan": "^4.4.3",
+  "docx": "^9.20.0",
+  "dotenv": "^16.4.5",
+  "express": "^4.21.0",
+  "mammoth": "^1.13.1",
+  "msedge-tts": "^2.1.1",
+  "onnxruntime-web": "^1.31.1",
+  "openai": "^4.67.0",
+  "sherpa-onnx-node": "^2.0.4",
+  "trash": "^10.1.1",
+  "unpdf": "^3.1.0"
+ },
+ "devDependencies": {
+  "electron": "^45.8.2",
+  "electron-builder": "^26.18.0"
+ },
+ "build": {
+  "appId": "com.amir.heer",
+  "productName": "Heer",
+  "copyright": "Created by Amir",
+  "asar": false,
+  "npmRebuild": false,
+  "publish": null,
+  "directories": {
+   "output": "dist"
+  },
+  "files": [
+   "*.js",
+   "*.cjs",
+   "!test.mjs",
+   ".env.example",
+   "public/**",
+   "package.json",
+   "CREDITS.txt",
+   "node_modules/**",
+   "!node_modules/onnxruntime-web/dist/*{webgl,webgpu,jsep,jspi,asyncify,all}*",
+   "!node_modules/onnxruntime-web/dist/*.map",
+   "!node_modules/@ricky0123/vad-web/dist/*{legacy,v6}*",
+   "!**/*.{map,md,ts}"
+  ],
+  "artifactName": "Heer-${version}-${os}-${arch}.${ext}",
+  "win": {
+   "target": [
+    {
+     "target": "nsis",
+     "arch": [
+      "x64"
+     ]
+    }
+   ]
+  },
+  "nsis": {
+   "oneClick": true,
+   "perMachine": false,
+   "createDesktopShortcut": "always"
+  },
+  "linux": {
+   "target": [
+    "AppImage"
+   ],
+   "category": "Utility",
+   "maintainer": "Amir",
+   "synopsis": "Private AI assistant"
+  },
+  "mac": {
+   "target": [
+    "dmg"
+   ],
+   "category": "public.app-category.productivity",
+   "identity": "-",
+   "hardenedRuntime": false,
+   "gatekeeperAssess": false,
+   "extendInfo": {
+    "NSMicrophoneUsageDescription": "Heer listens so that you can talk to her. Your voice stays on this computer.",
+    "NSRemovableVolumesUsageDescription": "Heer opens and saves the files you ask for.",
+    "NSDesktopFolderUsageDescription": "Heer opens and saves the files you ask for.",
+    "NSDocumentsFolderUsageDescription": "Heer opens and saves the files you ask for.",
+    "NSDownloadsFolderUsageDescription": "Heer opens and saves the files you ask for."
+   }
+  }
+ }
+}

@@ -1,0 +1,43 @@
+# Private: keys, password, and everything Heer knows about you
+.env
+.env.*
+!.env.example
+_.env*
+._*
+*.db
+*.db-*
+*.db.*
+backups/
+backup-before-upgrade/
+
+# Downloads and builds
+node_modules/
+dist/
+speech/
+models/
+whisper-models/
+tts-models/
+*.gguf
+*.onnx
+
+# Old copies
+* 2.*
+* copy.*
+/index.html
+/My-ai-fast/
+/My-ai-sweet/
+/lifeos-test/
+/ensure-env.cjs
+/kokoro_server.py
+/edge_server.py
+/install-*.sh
+/setup.sh
+/start.sh
+/Setup.command
+/Check-voice.command
+
+.DS_Store
+*.log
+
+/Heer downloads/
+__pycache__/

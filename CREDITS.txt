@@ -1,0 +1,12 @@
+Heer was created by Amir. It is built on the work of others:
+
+Hearing Bangla    stt_bn_fastconformer_ctc_large by SayedShaun, ONNX conversion by Sporer (CC BY 4.0)
+Hearing English   Parakeet TDT 0.6B v2 by NVIDIA, ONNX conversion by csukuangfj (CC BY 4.0)
+Language check    Whisper tiny by OpenAI (MIT)
+End of speech     Smart Turn v3 by Pipecat (BSD 2-Clause)
+Speech detector   Silero VAD (MIT), through @ricky0123/vad-web (ISC)
+Offline voice     Kokoro 82M by hexgrad (Apache 2.0)
+Speech engine     sherpa-onnx by k2-fsa (Apache 2.0)
+Online voices     Microsoft Edge read-aloud voices
+Offline brain     Gemma by Google, run by Ollama (MIT). Gemma is provided under its own terms.
+App shell         Electron (MIT)

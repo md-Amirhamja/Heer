@@ -1,0 +1,139 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Heer</title><link rel="icon" href="icon.png">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Heer%22%2C%22display%22%3A%22standalone%22%2C%22start_url%22%3A%22%2F%22%2C%22background_color%22%3A%22%230b1020%22%7D">
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141a2e;--line:#232b47;--text:#e8ebf7;--mute:#8d96b8;--a:#8b6cff;--b:#4aa3ff;--ok:#4fd1a5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Avenir Next",system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:16px;padding:16px;max-width:1100px;margin:auto;min-height:100vh}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+h2{font-size:14px;margin:0 0 10px;color:var(--mute);font-weight:600}
+#next{font-size:44px;font-weight:300;letter-spacing:-1px;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;color:transparent}
+button{background:#1d2542;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--a)}button:focus-visible,input:focus-visible{outline:2px solid var(--b)}
+button.p{background:linear-gradient(90deg,var(--a),var(--b));border:0}
+.row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.done{color:var(--ok)}.gap{display:flex;gap:8px;flex-wrap:wrap}
+#log{height:52vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.m{padding:9px 12px;border-radius:12px;max-width:85%;white-space:pre-wrap}.u{align-self:flex-end;background:#26305a}.a{background:#1a2140;border:1px solid var(--line)}
+input{flex:1;background:#0f1428;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px;font:inherit}
+footer{text-align:center;color:var(--mute);font-size:12px;padding:0 0 18px}#timer{font-size:38px;font-variant-numeric:tabular-nums}
+#co{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;background:radial-gradient(circle at 50% 40%,#18224d,#070b18 70%)}
+#mb{margin-bottom:10px;color:var(--mute);font-size:13px}#ms,#vb select,#cb select{background:#0f1428;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font:inherit;max-width:260px}#lv{flex:1;min-width:80px;height:8px;border-radius:4px;background:#0f1428;overflow:hidden}#lv i{display:block;height:100%;width:0;background:var(--ok)}#mh{margin-top:4px;overflow-wrap:anywhere}#mh.bad{color:#ffb086}
+#log:empty::before{content:'Ask for anything.';color:var(--mute)}
+.steps{align-self:flex-start;color:var(--mute);font-size:13px;display:flex;flex-direction:column;gap:2px;padding-left:4px;max-width:85%;overflow-wrap:anywhere}.steps .bad{color:#ffb086}
+.m{overflow-wrap:anywhere}.m.a b{font-weight:600}.m pre{background:#0b1020;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;margin:6px 0;white-space:pre;font:13px/1.45 ui-monospace,Menlo,monospace}.m code{font:13px ui-monospace,Menlo,monospace}.m a{color:#8fc4ff}
+#ap,#me,#vb,#su,#cb{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.72);padding:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(620px,100%);max-height:86vh;display:flex;flex-direction:column;gap:12px}
+.card h3{margin:0;font-size:18px;font-weight:600}.card pre{margin:0;background:#0b1020;border:1px solid var(--line);border-radius:9px;padding:12px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,Menlo,monospace}
+.end{justify-content:flex-end}#ml{overflow:auto}button.on{border-color:var(--ok)}button.net{border-color:#ffb086}
+#av{width:min(520px,80vw);height:min(500px,56vh)}#cs{font-size:14px;color:var(--mute);min-height:20px}#cy{color:var(--mute);max-width:640px;text-align:center;min-height:24px}#ct{font-size:22px;line-height:1.45;min-height:66px;max-width:680px;text-align:center;text-wrap:balance}#av{cursor:pointer}#vb select,#cb select,#cb input{flex:1;min-width:0}.note{color:var(--mute);font-size:13px}.note a{color:#8fc4ff}.bar{height:6px;border-radius:3px;background:#0f1428;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}.job{padding:9px 0;border-bottom:1px solid var(--line)}.job:last-child{border:0}.job .t{display:flex;justify-content:space-between;gap:12px}.job small{color:var(--mute)}#sub{overflow:auto}
+</style></head><body><main>
+<div>
+<section><h2 id="nl">Next prayer</h2><div id="next">--:--</div><div id="nn" style="color:var(--mute)"></div></section>
+<section><h2>Prayers today</h2><div id="pr"></div></section>
+<section><h2>Focus</h2><div id="timer">30:00</div><div id="phase" style="color:var(--mute)">Ready</div>
+<div class="gap" style="margin-top:10px"><button class="p" id="go">Start</button><button id="rs">Reset</button></div></section>
+<section><h2>My routine</h2><div id="rt"></div>
+<form id="rf" class="gap" style="margin-top:10px"><input id="rtm" type="time" required style="flex:0 0 110px"><input id="rtt" placeholder="e.g. Study C++" required><button>Add</button></form></section>
+<section id="rms" hidden><h2>Reminders</h2><div id="rm"></div></section>
+<section><h2>Health today</h2><div class="gap"><button data-h="water">+ Water <b id="w">0</b></button><button data-h="walk">+ Walk <b id="k">0</b></button></div>
+<p id="st" style="color:var(--mute);margin:10px 0 0"></p></section>
+</div>
+<section style="display:flex;flex-direction:column"><h2>Heer</h2><div class="gap" style="margin-bottom:10px"><button id="vo">Voice: off</button><button id="wk">Call by name: off</button><button id="mic" class="p">Talk to her</button><button id="lg">Language</button><button id="vc">Her voice</button><button id="br">Brain</button><button id="wb">Web</button><button id="mm">Memory</button><button id="nc">New chat</button><button id="ss">Set up</button></div><div id="mb" hidden><div class="gap" style="align-items:center"><select id="ms" aria-label="Microphone"></select><div id="lv" aria-hidden="true"><i></i></div></div><div id="mh" role="status"></div></div><div id="log"></div>
+<form id="f" class="gap" style="margin-top:10px"><input id="q" placeholder="Talk to Heer (English or বাংলা)" autocomplete="off"><button class="p" id="sb">Send</button><button type="button" id="sp" hidden>Stop</button></form></section>
+</main><footer>Heer, created by Amir</footer><div id="co"><canvas id="av"></canvas><div id="cs" role="status"></div><div id="cy"></div><div id="ct"></div><div class="gap" style="justify-content:center"><button id="cl">Language</button><button id="cv">Her voice</button><button id="ce">End</button></div></div>
+<div id="su" role="dialog" aria-modal="true" aria-labelledby="sut"><div class="card"><h3 id="sut">Set up Heer</h3><div id="sub"></div><div class="gap end"><button id="sux">Close</button><button class="p" id="sug">Download</button></div></div></div>
+<div id="cb" role="dialog" aria-modal="true" aria-labelledby="cbt"><div class="card"><h3 id="cbt">Her brain</h3><div id="cbn"></div><label class="row" style="gap:10px"><span>Service</span><select id="cbs"></select></label><label class="row" style="gap:10px"><span>Key</span><input id="cbk" type="password" autocomplete="off" placeholder="Paste your key"></label><label class="row" id="cbmr" style="gap:10px" hidden><span>Model</span><select id="cbm"></select></label><div id="cbh" class="note"></div><div class="gap end"><button id="cbd">Remove key</button><button id="cbo">Use private offline brain</button><button class="p" id="cbg">Connect</button></div><div class="gap end"><button id="cbx">Close</button></div></div></div>
+<div id="vb" role="dialog" aria-modal="true" aria-labelledby="vt"><div class="card"><h3 id="vt">How she sounds</h3><label class="row" style="gap:10px"><span>বাংলা</span><select id="vbn"></select><button id="pbn">Play</button></label><label class="row" style="gap:10px"><span>English</span><select id="ven"></select><button id="pen">Play</button></label><div id="vh" style="color:var(--mute);font-size:13px">Online voices sound more human, but the words she speaks go to Microsoft. Offline voices keep everything on this computer.</div><div class="gap end"><button id="vx">Done</button></div></div></div>
+<div id="ap" role="dialog" aria-modal="true" aria-labelledby="apt"><div class="card"><h3 id="apt"></h3><pre id="apd" tabindex="0"></pre><div class="gap end"><button id="apn">No</button><button class="p" id="apy">Yes, do it</button></div></div></div>
+<div id="me" role="dialog" aria-modal="true" aria-labelledby="met"><div class="card"><h3 id="met">What Heer remembers</h3><div id="ml"></div><label class="row" style="gap:12px"><span>Name you call her by</span><input id="wn" maxlength="20" style="flex:0 1 180px" placeholder="Heer"></label><div class="gap end"><button id="mc">Close</button></div></div></div>
+<script>
+let T=(window.heer&&heer.token)||localStorage.lt||(localStorage.lt=prompt('Heer access token (from your .env)'));
+const $=id=>document.getElementById(id),L={fajr:'Fajr',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha'};
+const api=async(p,b,m)=>{const r=await fetch('/api/'+p,{method:m||(b?'POST':'GET'),headers:{'content-type':'application/json','x-token':T},body:b?JSON.stringify(b):undefined});
+if(r.status==401){localStorage.removeItem('lt');location.reload()}return r.json()};
+let S,fired={};
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const md=t=>esc(t).replace(/\n\s*\n(\s*\n)+/g,'\n\n').split(/```/).map((x,i)=>i%2?'<pre>'+x.replace(/^\w*\n/,'')+'</pre>':x.replace(/^#{1,4} +(.*)$/gm,'<b>$1</b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/^(\s*)[-*] +/gm,'$1• ').replace(/https?:\/\/[^\s<)\]]+/g,u=>`<a href="${u}" target="_blank" rel="noreferrer">${u}</a>`)).join('');
+const notify=t=>{try{new Notification('Heer',{body:t})}catch{}add(t,'a');speak(t)};
+const pad=n=>String(n).padStart(2,'0'),fmt=ms=>{const s=Math.max(0,Math.round(ms/1000));return pad(Math.floor(s/60))+':'+pad(s%60)};
+function render(){const P=S.prayerTimes,now=Date.now();
+$('pr').innerHTML=Object.keys(L).map(k=>{const d=S.prayers.includes(k);return `<div class="row"><span>${L[k]} <small style="color:var(--mute)">${new Date(P[k]).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></span>${d?'<span class="done">Prayed</span>':`<button data-p="${k}">Mark prayed</button>`}</div>`}).join('');
+$('rt').innerHTML=(S.routine||[]).map(r=>`<div class="row"><span>${r.time} ${r.title.replace(/</g,'&lt;')}</span>${r.done?'<span class="done">Done</span>':`<span class="gap"><button data-r="${r.id}">Done</button><button data-x="${r.id}" aria-label="Remove">x</button></span>`}</div>`).join('')||'<span style="color:var(--mute)">No routine yet. Add your first item below.</span>';
+const R=S.reminders||[];$('rms').hidden=!R.length;$('rm').innerHTML=R.map(r=>`<div class="row"><span>${new Date(r.due).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} ${esc(r.text)}</span><button data-m="${r.id}" aria-label="Remove reminder">x</button></div>`).join('');
+$('w').textContent=S.water;$('k').textContent=S.walks;$('st').textContent=`Focused today: ${S.studyMinutes} min in ${S.sessions} sessions`}
+const FK='lf'+new Date().toDateString(),fl=JSON.parse(localStorage[FK]||'{}');
+const once=k=>{if(fl[k])return 0;fl[k]=1;localStorage[FK]=JSON.stringify(fl);return 1};
+function proactive(){const now=new Date();
+for(const r of S.routine||[]){if(r.done)continue;const[h,m]=r.time.split(':'),due=new Date();due.setHours(+h,+m,0,0);const d=now-due;if(d<0||d>108e5)continue;
+if(d>=6e5){fl['r'+r.id+'a']=1;if(once('r'+r.id+'b'))notify(`You've passed your routine: ${r.title}. Let's get back on track now. If your plan changed, tell me and we'll adjust it.`)}
+else if(once('r'+r.id+'a'))notify(`It's time for your routine: ${r.title}. Shall we start?`)}
+for(const k in L){const d=now-new Date(S.prayerTimes[k]);if(d>12e5&&d<54e5&&!S.prayers.includes(k)&&once('m'+k))notify(`Have you prayed ${L[k]} yet? If you did, mark it so I can track it. If not, take a break and pray now.`)}}
+let day=new Date().toDateString();
+function tick(){if(!S)return;if(new Date().toDateString()!=day&&!busy&&!coOn&&!run)return location.reload();proactive();
+for(const r of S.reminders||[])if(new Date(r.due)<=Date.now()&&!fired['q'+r.id]){fired['q'+r.id]=1;const late=Date.now()-new Date(r.due)>6e5;notify((late?'You had a reminder while I was closed: ':'Reminder: ')+r.text);api('reminder/'+r.id+'/done',{}).then(x=>{S={...S,...x};render()})}const P=S.prayerTimes,now=Date.now();
+const nx=Object.keys(L).find(k=>new Date(P[k])>now);
+if(nx){const ms=new Date(P[nx])-now;$('nl').textContent='Next prayer: '+L[nx];$('next').textContent=ms>36e5?`${Math.floor(ms/36e5)}h ${pad(Math.floor(ms/6e4)%60)}m`:fmt(ms);
+if(ms<=6e5&&!fired[nx+'b']){fired[nx+'b']=1;notify(`${L[nx]} in 10 minutes.`)}}else{$('nl').textContent='Next prayer';$('next').textContent='Fajr tomorrow'}
+for(const k in L){const t=new Date(P[k]);if(now>=t&&now-t<6e4&&!fired[k]){fired[k]=1;notify(`It's time for ${L[k]}. Take a break and make time for your prayer.`);if(run){pause();$('phase').textContent='Paused for '+L[k]}}}}
+let run=0,mode='focus',left=1800,last=0,total=1800;
+const draw=()=>{$('timer').textContent=fmt(left*1000)};
+function pause(){run=0;$('go').textContent='Resume'}
+$('go').onclick=()=>{if(run)return pause();run=1;last=Date.now();$('go').textContent='Pause';$('phase').textContent=mode=='focus'?'Focusing':'Break'};
+$('rs').onclick=()=>{run=0;mode='focus';left=total=1800;$('go').textContent='Start';$('phase').textContent='Ready';draw()};
+setInterval(()=>{if(run){const n=Date.now();left-=(n-last)/1000;last=n;
+if(left<=0){if(mode=='focus'){api('study',{minutes:30,completed:true}).then(s=>{S={...S,...s};render()});notify('Excellent work! Focus session complete. Take a 5-minute break: walk and drink water.');mode='break';left=total=300;$('phase').textContent='Break'}
+else{mode='focus';left=total=1800;$('phase').textContent='Focusing';notify('Break over. Back to your goals.')}}draw()}tick()},1000);
+const wb=()=>setInterval(()=>{notify('Quick reminder! Drink some water and take care of yourself.')},30*6e4);
+document.addEventListener('click',async e=>{const p=e.target.dataset.p,h=e.target.dataset.h;
+const rr=e.target.dataset.r,rx=e.target.dataset.x;if(rr){S={...S,...await api('routine/'+rr+'/done',{})};render();notify('Well done! Another routine item completed.')}if(rx){S={...S,...await api('routine/'+rx,null,'DELETE')};render()}
+const rm=e.target.dataset.m,fg=e.target.dataset.f;if(rm){S={...S,...await api('reminder/'+rm+'/done',{})};render()}if(fg){await api('memory/'+fg,null,'DELETE');showMem()}
+if(p){S={...S,...await api('prayer',{prayer:p})};render()}if(h){S={...S,...await api('habit',{kind:h})};render()}});
+const add=(t,c)=>{const d=document.createElement('div');d.className='m '+c;d.textContent=t;$('log').append(d);$('log').scrollTop=1e9;return d};
+let busy=0;
+let ctl=null;
+const steps=w=>{const d=document.createElement('div');d.className='steps';w.before(d);let last='';return(t,bad)=>{if(t==last)return;last=t;if(t=='Thinking'){if(!w.textContent||w.textContent=='…')w.textContent='Thinking…';return}const l=document.createElement('div');l.textContent=t;if(bad)l.className='bad';d.append(l);$('log').scrollTop=1e9}};
+function approve(a){$('apt').textContent=a.title;$('apd').textContent=a.detail;$('ap').dataset.id=a.id;$('ap').style.display='flex';$('apn').focus();if(coOn||voiceOn)player.add(any(SAY.ok[lang]),true)}
+const decide=ok=>{const id=$('ap').dataset.id;$('ap').style.display='none';if(id)api('approve',{id,ok}).catch(()=>{});$('ap').dataset.id=''};
+$('apy').onclick=()=>decide(true);$('apn').onclick=()=>decide(false);
+/* One request to the assistant. onText gets each new piece of the reply. */
+async function chat(body,w,onText,on={}){busy=1;ctl=new AbortController();$('sp').hidden=false;$('sb').hidden=true;const step=steps(w);let full='';
+try{const r=await fetch('/api/chat',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-token':T},body:JSON.stringify(body)});
+if(!r.ok)throw new Error((await r.json()).error);
+const rd=r.body.getReader(),dec=new TextDecoder();let b='';
+for(;;){const{value,done}=await rd.read();if(done)break;b+=dec.decode(value,{stream:true});let i;
+while((i=b.indexOf('\n'))>=0){const line=b.slice(0,i);b=b.slice(i+1);if(!line)continue;const j=JSON.parse(line);
+if(j.d){full+=j.d;w.innerHTML=md(full);$('log').scrollTop=1e9;if(onText)onText(j.d)}
+else if(j.reset){full='';w.textContent='…';if(on.reset)on.reset()}else if(j.step){step(j.step,j.bad);if(on.step)on.step(j.step)}else if(j.approve){if(coOn&&window.heer&&heer.show)heer.show();approve(j.approve)}
+else if(j.approved){if($('ap').dataset.id==j.approved){$('ap').style.display='none';$('ap').dataset.id=''}}
+else if(j.error)step('Error: '+j.error,true);else if(j.done){S={...S,...j};render()}}}}
+catch(e){step(ctl.signal.aborted?'Stopped':'Error: '+(e.message=='Failed to fetch'?'cannot reach Heer':e.message),!ctl.signal.aborted)}
+$('ap').style.display='none';$('sp').hidden=true;$('sb').hidden=false;busy=0;if(!full)w.remove();return full}
+async function send(v,quiet){if(busy)return;add(v,'u');const w=add('…','a'),full=await chat({message:v},w);if(!quiet){if(full)speak(full)}return full}
+$('sp').onclick=()=>ctl&&ctl.abort();
+let B={};
+async function brainUi(){B=await api('brain');$('br').textContent='Brain: '+(B.mode=='cloud'?B.cloud.name+' (online)':'offline');$('br').className=B.mode=='cloud'?'net':'on';$('br').title=B.mode=='cloud'?'Messages go to '+B.cloud.name+' ('+B.cloud.model+')':'Private, on this computer: '+(B.local||'not ready');
+$('wb').textContent='Web: '+(B.web?(B.online?'on':'no internet'):'off');$('wb').className=B.web&&B.online?'on':'';}
+$('br').onclick=()=>brainBox();
+$('wb').onclick=async()=>{await api('brain',{web:!B.web});brainUi()};
+$('nc').onclick=async()=>{if(busy)return;await api('new-chat',{});$('log').innerHTML='';$('q').focus()};
+async function showMem(){$('wn').value=store('wakeName','');const l=await api('memory');$('ml').innerHTML=l.map(m=>`<div class="row"><span>${esc(m.fact)}</span><button data-f="${m.id}">Forget</button></div>`).join('')||'<span style="color:var(--mute)">Nothing yet. Tell me about yourself and I will remember.</span>';$('me').style.display='flex'}
+$('mm').onclick=showMem;$('mc').onclick=()=>{$('me').style.display='none'};
+addEventListener('keydown',e=>{if(e.key!='Escape')return;if($('ap').style.display=='flex')decide(false);else $('me').style.display='none'});
+$('f').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(!v||busy)return;$('q').value='';send(v)};
+$('rf').onsubmit=async e=>{e.preventDefault();S={...S,...await api('routine',{time:$('rtm').value,title:$('rtt').value})};$('rtt').value='';render()};
+function wav(f){const b=new ArrayBuffer(44+f.length*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+w(0,'RIFF');v.setUint32(4,36+f.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,f.length*2,true);
+for(let i=0;i<f.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,f[i]))*32767,true);return b}
+const AV=(()=>{const c=$('av'),x=c.getContext('2d'),P=[];let W=0,H=0,t=0,on=0;
+const E=(a,b,cx,cy,rx,ry)=>((a-cx)/rx)**2+((b-cy)/ry)**2<1,inside=(a,b)=>E(a,b,0,-.32,.27,.34)||(E(a,b,0,-.22,.45,.55)&&Math.abs(a)>.2&&b<.5)||(Math.abs(a)<.1&&b>0&&b<.5)||E(a,b,0,1.05,.9,.55);
+while(P.length<2800){const a=Math.random()*2-1,b=Math.random()*2-1;if(inside(a,b))P.push({a,b,p:Math.random()*6.28,s:Math.random()*1.4+.5,f:Math.abs(a)<.25&&b>-.6&&b<-.1})}
+function frame(){if(!on)return;requestAnimationFrame(frame);t+=.016;const r=c.getBoundingClientRect(),d=devicePixelRatio||1;if(c.width!=Math.round(r.width*d)){W=c.width=r.width*d;H=c.height=r.height*d}
+x.clearRect(0,0,W,H);x.globalCompositeOperation='lighter';
+const lv=cst=='speaking'?.12+.88*player.level():cst=='listening'?Math.min(1,micLevel*14):cst=='thinking'?.5:.1;
+const col=cst=='thinking'?'139,108,255':cst=='speaking'?'130,175,255':'74,163,255',S=Math.min(W,H)*.46,k=.006+lv*.03;
+for(const q of P){const sw=cst=='thinking'?Math.sin(t*3+q.b*5)*.02:0;
+x.fillStyle=`rgba(${col},${(q.f?.55:.32)+lv*.3})`;x.fillRect(W/2+(q.a+Math.sin(t*.9+q.p)*k+sw)*S,H*.45+(q.b*.9+Math.cos(t*1.1+q.p)*k)*S,q.s*d,q.s*d)}}
+return{start(){if(!on){on=1;frame()}},stop(){on=0}}})();
+</script><script src="turn.js"></script><script src="talk.js"></script><script src="setup.js"></script></body></html>
