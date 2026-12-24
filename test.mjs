@@ -13,7 +13,8 @@ const yes = async () => true, no = async () => false, never = async () => { thro
 test('private places are refused', () => {
   fs.mkdirSync(home + '/.ssh'); fs.symlinkSync(home + '/.ssh', home + '/link');
   for (const p of ['~/.ssh/id', '~/link/id', '/etc/passwd', '~/../../etc/hosts', '~/Library/x', '~/library/x', '~/a/.env', '~/a/lifeos.db', '~/a/lifeos.db-wal']) assert.throws(() => safePath(p), undefined, p);
-  assert.equal(safePath('~/a/new.txt'), home + '/a/new.txt'); assert.equal(safePath('Desktop/a'), home + '/Desktop/a');
+  assert.equal(safePath('~/a/new.txt'), path.join(home, 'a', 'new.txt')); assert.equal(safePath('Desktop/a'), path.join(home, 'Desktop', 'a'));
+  if (process.platform === 'win32') for (const p of ['~\\.ssh\\id', '~/AppData/Local/x', 'C:\\Windows\\System32\\drivers\\etc\\hosts']) assert.throws(() => safePath(p), undefined, p);
 });
 test('nothing changes without a yes', async () => {
   fs.writeFileSync(home + '/a.txt', 'old');
@@ -26,7 +27,7 @@ test('approved edits work and keep a backup', async () => {
   assert.ok((await kit.run('move_file', { from: '~/a.txt', to: '~/sub/b.txt' }, turn(), yes)).ok); assert.ok(fs.existsSync(home + '/sub/b.txt'));
   assert.match((await kit.run('read_file', { path: '~/sub/b.txt' }, turn(), never)).text, /new/);
 });
-test('commands do not see keys', async () => { process.env.LIFEOS_TOKEN = 'zzz'; assert.doesNotMatch((await kit.run('run_command', { command: 'env', why: '' }, turn(), yes)).text, /zzz/); });
+test('commands do not see keys', async () => { process.env.LIFEOS_TOKEN = 'zzz'; const r = await kit.run('run_command', { command: process.platform === 'win32' ? 'Get-ChildItem env: | Out-String -Width 500' : 'env', why: '' }, turn(), yes); assert.match(r.text, /path/i); assert.doesNotMatch(r.text, /zzz/); });
 test('other devices cannot control the computer', async () => { const r = await kit.run('read_file', { path: '~/sub/b.txt' }, { ...turn(), mac: false }, yes); assert.equal(r.ok, false); });
 test('private network is refused', async () => { for (const u of ['http://127.0.0.1:3000/', 'http://192.168.1.1/', 'http://[::1]/']) assert.match((await kit.run('read_webpage', { url: u }, turn(), yes)).text, /private network/); });
 test('reminders check the time', async () => { assert.equal((await kit.run('add_reminder', { when: '2020-01-01T10:00', text: 'x' }, turn(), never)).ok, false); assert.equal((await kit.run('add_reminder', { when: '2099-01-01T10:00', text: 'exam' }, turn(), never)).ok, true); assert.ok((await kit.run('cancel_reminder', { text: 'exam' }, turn(), never)).ok); });
