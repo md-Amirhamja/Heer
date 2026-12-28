@@ -221,6 +221,8 @@ const DONE = new RegExp([
 ].join('|'), 'i');
 // Promises to do something later. She cannot, so she must do it now.
 const LATER = /\b(I['’]ll|I will|I can|let me|I'm going to|gonna) (just |also |go ahead and |make sure to |quickly )*(do (it|that|this)|open|write|create|make|save|send|find|search|check|set|start|get (that|it|this)|handle|let you know|give you|notify)\b|(করে দেব|করে দিব|করে দিচ্ছি|খুলে দেব|খুলে দিচ্ছি|খুলছি|লিখে দেব|লিখে দিচ্ছি|জানিয়ে দেব|বানিয়ে দেব|করব|করছি)(?![\u0980-\u09FF])/i;
+// A question to answer, not a job to do.
+const ASKS = /^\W*(what|who|whom|whose|when|where|why|how|which|is|are|was|were|does|did|do i|do you|should|explain|tell me)\b|(কি|কী|কে|কেন|কোথায়|কোথায়|কখন|কিভাবে|কীভাবে|কত|কোনটা)(?![\u0980-\u09FF])/i;
 const MANY = /\b(and|then|also|after that)\b|,|;|এবং|তারপর|আর |ও /i;
 const short = (v, n) => typeof v === 'string' && v.length > n ? v.slice(0, n) + ' [...]' : v;
 // How she talks out loud. Added to the end of the message, so the start of the prompt stays the same and is reused.
@@ -252,7 +254,8 @@ async function answer({ text, voice, bn, remote, emit, signal, acts, cut }) {
   const tools = kit.list(turn);
   const lang = bn ? 'bn' : 'en';
   const cutNote = !cut ? '' : `[The user cut in while you were talking. They heard only: "${cut}". Answer what they say now, and do not repeat the rest.]\n`;
-  const style = voice ? TALK[lang] : bn ? TYPED : '';
+  const keepEn = !bn && hist.some(m => /[\u0980-\u09FF]/.test(m.content)) ? '\n(This message is in English, so answer in English, unless it asks for another language.)' : ''; // older Bangla messages must not decide
+  const style = voice ? TALK[lang] + keepEn : bn ? TYPED : keepEn;
   const net = isOnline ? (webOn() ? 'connected' : 'connected, but the user turned web tools off') : 'offline';
   const msgs = [{ role: 'system', content: system() }, ...hist.slice(0, -1), { role: 'user', content: status(net) + (remote ? '[The user is on another device, so tools that control the computer are off.]\n' : '') + cutNote + text + style }];
   // A separate Bangla writer can phrase the reply while the main model does the work.
@@ -282,7 +285,7 @@ async function answer({ text, voice, bn, remote, emit, signal, acts, cut }) {
   const NOTHING = 'you have called no tool, so NOTHING has been done yet. If my last message needs something done or looked up, call the right tool now. If it truly needs no tool, answer it again and do not claim that you did or will do anything.';
   const retract = () => { full = ''; started = false; emit({ reset: true }); };
   const asked = wants, falseClaim = t => asked && t.length < 250 && CLAIM.test(t); // a long reply (a poem, an explanation) is itself the work
-  let checkedNone = false, checkedAll = false;
+  let checkedNone = false, checkedAll = false, kept = '', keptActs = 0;
   for (let step = 0; step < 14; step++) {
     started = false; let r, heldText = '';
     const hold = use === 'local' && (wants || voice || !!writer || acts.length > 0); // see the whole step before showing any of it
@@ -296,13 +299,15 @@ async function answer({ text, voice, bn, remote, emit, signal, acts, cut }) {
     }
     if (!r.calls.length) {
       if (use === 'local') {
-        if (!acts.length && !checkedNone && (wants || DONE.test(r.content) || (voice && LATER.test(r.content) && !/\?\s*$/.test(r.content)))) { checkedNone = true; wants = true; if (full) retract(); let en = '';
+        if (!acts.length && !checkedNone && (wants || DONE.test(r.content) || (voice && LATER.test(r.content) && !/\?\s*$/.test(r.content)))) { checkedNone = true; wants = true; kept = DONE.test(r.content) || LATER.test(r.content) || falseClaim(r.content) ? '' : r.content; keptActs = 0; // a real answer to a question stays if there was nothing to do
+          if (full) retract(); let en = '';
           if (bn && !writer) try { en = (await brain.ask({ brain: 'local', model: local, think: false, signal, messages: [{ role: 'user', content: `Translate this spoken Bangla request into one clear English instruction. It came from speech recognition, so fix obvious mistakes. Output only the instruction.\n\n${text}` }] })).content.trim(); } catch {}
           nudge(r.content, NOTHING + (en ? ` In English my message means: "${en.slice(0, 600)}". Answer in Bangla afterwards.` : '')); continue; }
-        if (acts.length && !checkedAll && ((!voice && MANY.test(text)) || /\b(I['’]ll|I will|let me|shortly)\b/i.test(r.content))) { checkedAll = true; nudge(r.content, `so far only these tools were used: ${acts.map(a => a.name).join(', ')}. Compare that with every part of my last message. If any part is not done, call its tool now. If all is done, give your complete final answer again, with the results. Do not promise to do something later.`); continue; }
+        if (acts.length && !checkedAll && ((!voice && MANY.test(text)) || /\b(I['’]ll|I will|let me|shortly)\b/i.test(r.content))) { checkedAll = true; kept = LATER.test(r.content) || /\b(I['’]ll|I will|let me|shortly)\b/i.test(r.content) ? '' : r.content; keptActs = acts.length; nudge(r.content, `so far only these tools were used: ${acts.map(a => a.name).join(', ')}. Compare that with every part of my last message. If any part is not done, call its tool now. If all is done, write only your answer to me, in your normal friendly way. Do not mention this check, the tools, or a list of steps. Do not promise to do something later.`); continue; }
       }
+      if (kept.trim() && acts.length === keptActs) heldText = kept; // nothing was missing, so her first, natural answer stands
       if (heldText && !writer) onText(!acts.length && falseClaim(heldText) ? (bn ? 'এটা আমি এখনো করতে পারিনি। আরেকবার একটু অন্যভাবে বলো তো?' : "I haven't managed that yet. Can you say it another way?") : heldText);
-      if (wants && !acts.length) emit({ step: 'Nothing on your computer was changed or opened.', bad: true });
+      if (wants && !acts.length && !(kept.trim() && ASKS.test(text))) emit({ step: 'Nothing on your computer was changed or opened.', bad: true });
       break;
     }
     msgs.push({ role: 'assistant', content: r.content, calls: r.calls.map(c => ({ ...c, args: c.args || {} })) });

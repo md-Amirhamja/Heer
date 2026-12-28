@@ -62,7 +62,7 @@ function breaths(onPiece) {
   return { push(t) { p += t; let n; while ((n = at())) { onPiece(p.slice(0, n)); p = p.slice(n); first = false; } }, end() { if (p.trim()) onPiece(p); p = ''; }, reset() { p = ''; first = true; } };
 }
 let announcing = 0; // she speaks outside a conversation (a reminder, a typed question)
-function speak(t) { if (!voiceOn) return; if (!coOn) { announcing++; const was = cst; player.onIdle = () => { player.onIdle = null; player.said = []; setTimeout(() => { announcing = 0; }, 400); }; } const b = breaths(x => player.add(x)); b.push(t.replace(/```[\s\S]*?```/g, ' ')); b.end(); }
+function speak(t) { if (!voiceOn) return; if (!coOn) { announcing++; const was = cst; player.onIdle = () => { player.onIdle = null; player.said = []; setTimeout(() => { announcing = 0; }, 400); }; } const b = breaths(x => player.add(x)); b.push(tex(t.replace(/```[\s\S]*?```/g, ' ')).normalize('NFKC')); b.end(); }
 
 /* ---------------- states and screen ---------------- */
 const LABEL = { idle: '', listening: 'Listening', thinking: 'Thinking', speaking: 'Speaking. Just talk to cut in.', waiting: '' };
@@ -198,6 +198,7 @@ const micErr = e => e.name == 'NotFoundError' || e.name == 'OverconstrainedError
 function startMic() {
   return starting ??= (async () => {
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(store('micId') && store('micId') != 'default' ? { deviceId: { ideal: store('micId') } } : {}) } });
+    const track = mic.getAudioTracks()[0]; track.onended = () => { if (mic && mic.getAudioTracks()[0] === track) { stopMic(); reMic(1500); } }; // the headset was switched off or lost
     actx = new AudioContext({ sampleRate: 16000 }); await actx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })));
     const node = new AudioWorkletNode(actx, 'm'); node.port.onmessage = e => { frames.push(e.data); pump(); }; actx.createMediaStreamSource(mic).connect(node);
     silent = 0; everHeard = false; noise = .01; frames = []; clearBuf(); micSay('Listening. Say "Hey ' + callName() + '".'); await micList(); loadNet();
@@ -209,7 +210,11 @@ async function micList() {
   $('ms').innerHTML = l.map(d => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Microphone')}</option>`).join(''); $('ms').value = l.some(d => d.deviceId == cur) ? cur : (l[0] || {}).deviceId || ''; $('mb').hidden = false;
 }
 $('ms').onchange = async () => { keep('micId', $('ms').value); stopMic(); try { await startMic(); } catch (e) { micSay(micErr(e), true); } };
-navigator.mediaDevices && navigator.mediaDevices.addEventListener('devicechange', () => { if (mic) micList(); });
+navigator.mediaDevices && navigator.mediaDevices.addEventListener('devicechange', () => { if (mic) micList(); else reMic(1200); });
+/* A headset that connects (again) is picked up by itself while she should be listening. */
+let reTimer; const noMic = e => e.name == 'NotFoundError' || e.name == 'OverconstrainedError';
+function reMic(ms) { clearTimeout(reTimer); reTimer = setTimeout(async () => { if (mic || starting || !(wake || coOn)) return; if (coOn) { try { await startMic(); showHer(''); if (cst === 'idle' || cst === 'waiting') setSt('listening'); } catch (e) { showHer(micErr(e)); } if (wake) showWake(); } else await setWake(true, true); }, ms); }
+function showWake() { $('wk').textContent = 'Call by name: ' + (!wake ? 'off' : mic ? 'on' : 'waiting for microphone'); $('wk').className = wake && mic ? 'on' : ''; }
 setInterval(() => {
   if (!mic) return; $('lv').firstChild.style.width = Math.min(100, Math.sqrt(peak) * 220) + '%'; peak *= .6;
   if (!everHeard && silent > 8) micSay('No sound from this microphone yet. Say something. If the green bar does not move, choose another microphone here, or allow it in System Settings > Privacy & Security > Microphone.', true);
@@ -219,11 +224,11 @@ setInterval(() => {
 /* ---------------- open, close, switches ---------------- */
 function show(a) { auto = a; coOn = true; idleT = 0; cutAt = null; $('co').style.display = 'flex'; showYou(''); showHer(''); AV.start(); warm(lang); }
 async function openTalk() { if (coOn) return; show(false); setSt('idle'); ctxOut(); try { await startMic(); } catch (e) { showHer(micErr(e)); return; } if (coOn) setSt('listening'); }
-function sleepAgain() { halt(); cutAt = null; coOn = false; auto = false; AV.stop(); $('co').style.display = 'none'; clearBuf(); if (wake) setSt('waiting'); else { stopMic(); setSt('idle'); } }
-async function setWake(v) {
+function sleepAgain() { halt(); cutAt = null; coOn = false; auto = false; AV.stop(); $('co').style.display = 'none'; clearBuf(); if (wake && mic) setSt('waiting'); else { stopMic(); setSt('idle'); } }
+async function setWake(v, quiet) {
   wake = v; keep('wake', v ? '1' : '');
-  if (v) { try { await startMic(); warm(lang); if (!coOn) setSt('waiting'); } catch (e) { wake = false; keep('wake', ''); add(micErr(e), 'a'); } } else if (!coOn) { stopMic(); setSt('idle'); }
-  $('wk').textContent = 'Call by name: ' + (wake ? 'on' : 'off'); $('wk').className = wake ? 'on' : ''; return wake;
+  if (v) { try { await startMic(); warm(lang); if (!coOn) setSt('waiting'); } catch (e) { if (noMic(e)) { setSt('idle'); if (!quiet) add('Your microphone is not connected. Connect your headset or microphone, and I will start listening for my name by myself.', 'a'); } else { wake = false; keep('wake', ''); add(micErr(e), 'a'); } } } else if (!coOn) { stopMic(); setSt('idle'); }
+  showWake(); return wake && !!mic;
 }
 $('wk').onclick = async () => { if (await setWake(!wake)) add('I am listening for my name. Say "Hey ' + callName() + '" and just talk to me. You can cut in while I am speaking. Your voice is turned into text on this computer.', 'a'); };
 $('wn').onchange = () => keep('wakeName', $('wn').value.trim());
