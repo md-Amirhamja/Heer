@@ -1,8 +1,8 @@
 {
- "version": "1.4.0",
- "code": 16,
- "url": "https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.4.0-android.apk",
- "sha256": "9c444b2f162e6745dc1f17e7f380ba09e7be7d76afd2339a399526d855da90ee",
- "en": "Offline first: Heer never goes online without your yes. The offline brain now also runs on 3 GB phones.",
- "bn": "সব অফলাইন: তুমি হ্যাঁ না বললে Heer অনলাইনে যায় না। অফলাইন ব্রেইন এখন ৩ জিবির ফোনেও চলে।"
+ "version": "1.4.1",
+ "code": 17,
+ "url": "https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.4.1-android.apk",
+ "sha256": "d27c58a18478a91561c9724926a5e1fd026a1ed2a870ef897f4ba15cfe0d8553",
+ "en": "Orders are much faster, also in Banglish (gan chalao, ammu ke call koro)",
+ "bn": "কাজের কথা অনেক দ্রুত হয়, বাংলিশেও (gan chalao, ammu ke call koro)"
 }

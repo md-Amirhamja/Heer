@@ -14,7 +14,7 @@ Go to **Releases** on this page and take the file for your device.
 | Windows 10 or 11 (64-bit) | `Heer-…-win-x64.exe` | If Windows shows a blue warning: **More info**, then **Run anyway** |
 | Mac with an Apple chip (M1 or newer) | `Heer-…-mac-arm64.dmg` | Open it once, then System Settings > Privacy & Security > **Open Anyway** |
 | Linux (64-bit) | `Heer-…-linux-x86_64.AppImage` | Right-click > Properties > allow it to run as a program |
-| **Android phone** (Android 8 or newer, 2 GB memory or more) | [**Heer-1.4.0-android.apk**](https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.4.0-android.apk) | Open the file and allow *Install unknown apps* for your browser. If Play Protect asks: **More details**, then **Install anyway** |
+| **Android phone** (Android 8 or newer, 2 GB memory or more) | [**Heer-1.4.1-android.apk**](https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.4.1-android.apk) | Open the file and allow *Install unknown apps* for your browser. If Play Protect asks: **More details**, then **Install anyway** |
 
 The warnings appear because the app is not signed with a paid developer certificate, and is not in the Play Store. There is no iPhone app.
 
