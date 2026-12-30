@@ -45,6 +45,7 @@ function login(on) {
 function keepServer() {
   if (quitting) return; const log = fs.openSync(path.join(os.tmpdir(), 'heer-server.log'), 'a');
   server = fork(path.join(__dirname, 'server.js'), [], { cwd: __dirname, env: { ...process.env, HEER_HOME: HOME, PORT: String(PORT), ELECTRON_RUN_AS_NODE: '1' }, stdio: ['ignore', log, log, 'ipc'] });
+  const mine = server; setTimeout(async () => { if (!quitting && server === mine && (await get(`http://127.0.0.1:${PORT}/who`, 4000))?.app !== 'heer') mine.kill('SIGKILL'); }, 40000); // stuck, for example behind a permission question: start her again
   server.on('exit', () => { if (!quitting) setTimeout(keepServer, 1500); }); server.on('error', () => {});
 }
 async function keepBrain() { // starts the offline brain, also if something else stops it
@@ -56,6 +57,7 @@ function openWin() {
   if (!PORT) return; if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); if (mac) app.focus({ steal: true }); return; }
   win = new BrowserWindow({ width: 1180, height: 820, title: 'Heer', icon: path.join(__dirname, 'public', 'icon.png'), backgroundColor: '#07050f', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
   win.loadURL(`http://localhost:${PORT}`);
+  win.webContents.on('did-fail-load', (e, code, _, url, main) => { if (main && code !== -3 && !quitting) setTimeout(() => win && win.loadURL(`http://localhost:${PORT}`), 1500); }); // not ready yet
   // Links open in the normal browser. This window only ever shows Heer.
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (new URL(url).origin !== `http://localhost:${PORT}`) e.preventDefault(); });
