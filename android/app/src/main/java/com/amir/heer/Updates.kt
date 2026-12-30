@@ -68,10 +68,11 @@ object Updates {
 
     /** Downloads the new app, checks that it arrived whole, and lets Android ask you to install it. */
     fun install(act: Activity): JSONObject {
-        val j = known(act) ?: return state(act); val f = File(act.cacheDir, "update/Heer.apk")
+        known(act) ?: return state(act); val f = File(act.cacheDir, "update/Heer.apk")
         if (!act.packageManager.canRequestPackageInstalls()) { problem = "allow"; wanted = true; act.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", act.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return state(act) }
         wanted = false; if (getting) return state(act); getting = true; problem = ""; done = 0; size = 0
         thread { try {
+            runCatching { check(act, false) }; val j = known(act) ?: return@thread // the newest file, not the one she saw yesterday
             if (!f.exists() || sum(f) != j.getString("sha256")) {
                 f.parentFile!!.mkdirs(); val h = URL(j.getString("url")).openConnection() as HttpURLConnection; h.connectTimeout = 15000; h.readTimeout = 60000
                 try { size = h.contentLengthLong; h.inputStream.use { i -> f.outputStream().use { o -> val b = ByteArray(65536); while (true) { val n = i.read(b); if (n < 0) break; o.write(b, 0, n); done += n } } } } finally { h.disconnect() }

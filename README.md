@@ -14,7 +14,7 @@ Go to **Releases** on this page and take the file for your device.
 | Windows 10 or 11 (64-bit) | `Heer-…-win-x64.exe` | If Windows shows a blue warning: **More info**, then **Run anyway** |
 | Mac with an Apple chip (M1 or newer) | `Heer-…-mac-arm64.dmg` | Open it once, then System Settings > Privacy & Security > **Open Anyway** |
 | Linux (64-bit) | `Heer-…-linux-x86_64.AppImage` | Right-click > Properties > allow it to run as a program |
-| **Android phone** (Android 8 or newer, 64-bit) | [**Heer-1.2.0-android.apk**](https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.2.0-android.apk) | Open the file and allow *Install unknown apps* for your browser. If Play Protect asks: **More details**, then **Install anyway** |
+| **Android phone** (Android 8 or newer, 64-bit) | [**Heer-1.2.1-android.apk**](https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.2.1-android.apk) | Open the file and allow *Install unknown apps* for your browser. If Play Protect asks: **More details**, then **Install anyway** |
 
 The warnings appear because the app is not signed with a paid developer certificate, and is not in the Play Store. There is no iPhone app.
 
@@ -43,7 +43,9 @@ What an app may not do on Android: switch Wi-Fi or Bluetooth, press send in anot
 The phone and the computer do not share chats or memories. To use the Heer of your computer from any other device: install Tailscale on both, set `HOST=0.0.0.0` in the `.env` file in the data folder, restart Heer, and open `http://<computer-name>:43117`. The password is `HEER_TOKEN` in the same file. Never open this port to the public internet.
 
 ## New versions
-Heer tells you when there is a new version: a notification on the phone, a notification and a button in the window on the computer. On the phone, **Update** downloads and checks it, and Android asks you to install it. Your chats and memories stay. Once a day she reads the version number on GitHub; nothing about you is sent. You can turn this off in **Settings** on the phone, or in the menu of the tray icon on the computer. Versions before 1.2.0 cannot do this yet, so get 1.2.0 by hand once.
+Heer tells you when there is a new version, with a notification on the phone and on the computer. **One click updates her:** she downloads the new version, checks that it arrived whole, installs it and starts again. Your chats and memories stay. On a phone, Android may ask you to confirm. If something goes wrong on a computer, the old version stays and the download page opens.
+
+She reads the version number on GitHub when you open her or once a day; nothing about you is sent. You can turn this off in **Settings** on the phone, or in the menu of the tray icon on the computer. The one-click update came with 1.2.1, so older versions have to be updated by hand once.
 
 ## Old chats
 Every chat is kept on your computer. Open **Chats** on the left to read, search, continue or delete one. Nothing is uploaded.
