@@ -21,9 +21,11 @@ class BrainTest {
         val a = ins.startActivitySync(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
         assertTrue(b.state().toString(), b.state().getBoolean("ready")); say("before ${mb()} MB, ram ${b.ram()}")
         val q = JSONObject().put("key", "t").put("system", "You are Heer, a helpful assistant.").put("history", JSONArray()).put("tools", JSONArray())
+        val am = c.getSystemService(android.app.ActivityManager::class.java); fun left() = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.let { "${it.availMem / 1048576} MB free, low ${it.lowMemory}" }; say("start: ${left()}")
         assertTrue(b.warm(q)); say("warm ${mb()} MB, graphics chip ${b.gpu}"); assertFalse(b.gpu)
         var parts = 0; val r = b.ask(JSONObject(q.toString()).put("input", JSONObject().put("role", "user").put("content", "What is the capital of Bangladesh? One word.")).put("think", false)) { parts++ }
-        say("answer ${r.getString("content")} after ${s.pref("first")} ms, ${mb()} MB"); assertTrue(r.toString(), r.getString("content").contains("Dhaka")); assertEquals("0", s.pref("falls")); assertEquals("", s.pref("busy"))
+        say("answer ${r.getString("content")} after ${s.pref("first")} ms, ${mb()} MB, ${left()}"); assertTrue(r.toString(), r.getString("content").contains("Dhaka")); assertEquals("0", s.pref("falls")); assertEquals("", s.pref("busy"))
+        val t = android.os.SystemClock.elapsedRealtime(); val l = b.ask(JSONObject(q.toString()).put("input", JSONObject().put("role", "user").put("content", "আমার মন খারাপ। দুই বাক্যে কিছু বলো।")).put("think", false)) {}.getString("content"); say("bangla: $l in ${android.os.SystemClock.elapsedRealtime() - t} ms, ${left()}")
         ins.runOnMainSync { a.moveTaskToBack(true) }; Thread.sleep(55000); assertFalse("still in memory", b.state().getBoolean("loaded")); say("away ${mb()} MB")
         assertTrue(b.ask(JSONObject(q.toString()).put("input", JSONObject().put("role", "user").put("content", "Say the word blue.")).put("think", false)) {}.getString("content").lowercase().contains("blue"))
         s.pref("falls", "2"); assertTrue(b.state().getBoolean("resting")); assertFalse(b.warm(q)); assertTrue(runCatching { b.close(); b.load() }.isFailure); b.again(); assertFalse(b.state().getBoolean("resting")); say("done")

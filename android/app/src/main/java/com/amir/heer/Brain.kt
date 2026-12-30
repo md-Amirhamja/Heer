@@ -50,14 +50,15 @@ class Brain private constructor(private val ctx: Context) {
     fun again(): JSONObject { store.pref("falls", "0"); return state() }
     fun chip(on: Boolean): JSONObject { store.pref("gpuOn", if (on) "1" else ""); close(); return state() }
     private fun memory() = ActivityManager.MemoryInfo().also { ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
-    private fun tight() = memory().let { it.lowMemory || it.availMem < 1_100_000_000L }
+    private fun tight() = memory().let { it.lowMemory || it.availMem < (if (tiny()) 450_000_000L else 1_100_000_000L) }
     fun away() { main.removeCallbacks(sleep); main.postDelayed(sleep, 45_000) }
     fun back() = main.removeCallbacks(sleep)
     fun short() { if (work == 0) main.post(sleep) }
     private inline fun <T> careful(f: () -> T): T { store.pref("busy", "1"); work++; try { return f() } finally { work--; store.pref("busy", "") } }
 
     fun ram(): Double { val m = ActivityManager.MemoryInfo(); ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(m); return Math.round(m.totalMem / 1e8) / 10.0 }
-    fun fits() = android.os.Process.is64Bit() && ram() >= 5.4
+    fun fits() = android.os.Process.is64Bit() && ram() >= 2.6
+    private fun tiny() = ram() < 5.4
     /** A small phone: fewer moving things, less memory. The user can change it in Settings. */
     fun small() = ctx.getSystemService(ActivityManager::class.java).isLowRamDevice || ram() < 4.6 || !android.os.Process.is64Bit() || Runtime.getRuntime().availableProcessors() < 6
     fun lite() = when (store.pref("lite")) { "on" -> true; "off" -> false; else -> small() }
@@ -85,7 +86,7 @@ class Brain private constructor(private val ctx: Context) {
         if (tight()) error("The phone is short of memory now. Close some other apps and ask me again.")
         loading = true
         try {
-            val room = if (ram() >= 11) 8192 else 4096; val cores = Runtime.getRuntime().availableProcessors()
+            val room = if (ram() >= 11) 8192 else if (tiny()) 1536 else 4096; val cores = Runtime.getRuntime().availableProcessors()
             val tries = if (store.pref("gpuOn") == "1") listOf(true, false) else listOf(false); var last: Throwable? = null
             val cache = File(ctx.noBackupFilesDir, "brain").apply { mkdirs() }.path
             // Half of the processor stays free for the phone itself.
@@ -107,7 +108,7 @@ class Brain private constructor(private val ctx: Context) {
     @Synchronized fun ask(a: JSONObject, part: (String) -> Unit): JSONObject = careful { think(a, part) }.also { store.pref("falls", "0"); if (memory().lowMemory) main.post(sleep) }
     private fun think(a: JSONObject, part: (String) -> Unit): JSONObject {
         val t0 = SystemClock.elapsedRealtime(); var t1 = 0L
-        load(); val key = a.getString("key"); val full = (talk?.getTokenCount() ?: 0) > (if (ram() >= 11) 6000 else 2700)
+        load(); val key = a.getString("key"); val full = (talk?.getTokenCount() ?: 0) > (if (ram() >= 11) 6000 else if (tiny()) 950 else 2700)
         if (talk == null || key != talkKey || full) {
             if (full && key == talkKey) { talkKey = ""; return JSONObject().put("again", true) }
             begin(a)

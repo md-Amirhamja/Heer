@@ -27,6 +27,7 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     messages: () => messages,
     mode: () => mode,
     muslim: () => muslim,
+    net: () => net,
     newChat: () => newChat,
     nextPrayer: () => nextPrayer,
     on: () => on,
@@ -45,6 +46,7 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     start: () => start,
     stop: () => stop,
     system: () => system,
+    tiny: () => tiny,
     tryKey: () => tryKey,
     two: () => two2,
     use: () => use,
@@ -256,9 +258,9 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     let q = plain(name);
     for (const [r, w2] of BN) q = q.replace(r, w2);
     if (!q) return null;
-    const L2 = list.map((a) => ({ a, n: plain(a.name) })), by = (f) => {
+    const L3 = list.map((a) => ({ a, n: plain(a.name) })), by = (f) => {
       var _a;
-      return (_a = L2.filter(f).sort((x2, y) => x2.n.length - y.n.length)[0]) == null ? void 0 : _a.a;
+      return (_a = L3.filter(f).sort((x2, y) => x2.n.length - y.n.length)[0]) == null ? void 0 : _a.a;
     };
     for (const w2 of [q, ...ALIAS[q] || []]) {
       const x2 = by((x3) => x3.n === w2);
@@ -267,12 +269,12 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     const w = q.split(" ");
     const x = by((x2) => w.every((k) => x2.n.split(" ").some((z) => z === k))) || q.length > 2 && by((x2) => x2.n.startsWith(q) || x2.n.replace(/ /g, "") === q.replace(/ /g, "")) || q.length > 3 && by((x2) => x2.n.includes(q));
     if (x) return x;
-    const c = L2.map((x2) => [far(q, x2.n) / Math.max(q.length, x2.n.length), x2.a]).sort((a, b) => a[0] - b[0])[0];
+    const c = L3.map((x2) => [far(q, x2.n) / Math.max(q.length, x2.n.length), x2.a]).sort((a, b) => a[0] - b[0])[0];
     return c && c[0] <= 0.26 && q.length > 3 ? c[1] : null;
   }
-  function rankPeople(name, L2) {
+  function rankPeople(name, L3) {
     const q = plain(name);
-    return L2.map((p) => {
+    return L3.map((p) => {
       const n = plain(p.name);
       return { ...p, exact: n === q, s: n === q ? 0 : n.split(" ").includes(q) ? 1 : n.startsWith(q) ? 2 : 3 };
     }).sort((a, b) => a.s - b.s);
@@ -312,6 +314,20 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     if (t.length > 60) return null;
     for (const [r, f] of TALKS) if (r.test(t)) return f({ t, n: name ? " " + name : "" });
     return null;
+  }
+
+  // cities.js
+  var L = `Dhaka \u09A2\u09BE\u0995\u09BE 23.81 90.41|Gazipur \u0997\u09BE\u099C\u09C0\u09AA\u09C1\u09B0 24.00 90.42|Narayanganj \u09A8\u09BE\u09B0\u09BE\u09AF\u09BC\u09A3\u0997\u099E\u09CD\u099C 23.62 90.50|Narsingdi \u09A8\u09B0\u09B8\u09BF\u0982\u09A6\u09C0 23.92 90.72|Munshiganj \u09AE\u09C1\u09A8\u09CD\u09B8\u09C0\u0997\u099E\u09CD\u099C 23.54 90.53|Manikganj \u09AE\u09BE\u09A8\u09BF\u0995\u0997\u099E\u09CD\u099C 23.86 90.00|Tangail \u099F\u09BE\u0999\u09CD\u0997\u09BE\u0987\u09B2 24.25 89.92|Kishoreganj \u0995\u09BF\u09B6\u09CB\u09B0\u0997\u099E\u09CD\u099C 24.44 90.78|Faridpur \u09AB\u09B0\u09BF\u09A6\u09AA\u09C1\u09B0 23.61 89.84|Rajbari \u09B0\u09BE\u099C\u09AC\u09BE\u09A1\u09BC\u09C0 23.76 89.65|Gopalganj \u0997\u09CB\u09AA\u09BE\u09B2\u0997\u099E\u09CD\u099C 23.01 89.83|Madaripur \u09AE\u09BE\u09A6\u09BE\u09B0\u09C0\u09AA\u09C1\u09B0 23.17 90.19|Shariatpur \u09B6\u09B0\u09C0\u09AF\u09BC\u09A4\u09AA\u09C1\u09B0 23.21 90.35|Mymensingh \u09AE\u09AF\u09BC\u09AE\u09A8\u09B8\u09BF\u0982\u09B9 24.75 90.41|Jamalpur \u099C\u09BE\u09AE\u09BE\u09B2\u09AA\u09C1\u09B0 24.94 89.94|Sherpur \u09B6\u09C7\u09B0\u09AA\u09C1\u09B0 25.02 90.02|Netrokona \u09A8\u09C7\u09A4\u09CD\u09B0\u0995\u09CB\u09A8\u09BE 24.88 90.73|Chattogram \u099A\u099F\u09CD\u099F\u0997\u09CD\u09B0\u09BE\u09AE 22.36 91.78|Coxs-Bazar \u0995\u0995\u09CD\u09B8\u09AC\u09BE\u099C\u09BE\u09B0 21.44 91.98|Rangamati \u09B0\u09BE\u0999\u09CD\u0997\u09BE\u09AE\u09BE\u099F\u09BF 22.65 92.18|Bandarban \u09AC\u09BE\u09A8\u09CD\u09A6\u09B0\u09AC\u09BE\u09A8 22.20 92.22|Khagrachhari \u0996\u09BE\u0997\u09A1\u09BC\u09BE\u099B\u09A1\u09BC\u09BF 23.11 91.97|Feni \u09AB\u09C7\u09A8\u09C0 23.02 91.40|Noakhali \u09A8\u09CB\u09AF\u09BC\u09BE\u0996\u09BE\u09B2\u09C0 22.87 91.10|Lakshmipur \u09B2\u0995\u09CD\u09B7\u09CD\u09AE\u09C0\u09AA\u09C1\u09B0 22.94 90.84|Cumilla \u0995\u09C1\u09AE\u09BF\u09B2\u09CD\u09B2\u09BE 23.46 91.18|Chandpur \u099A\u09BE\u0981\u09A6\u09AA\u09C1\u09B0 23.23 90.65|Brahmanbaria \u09AC\u09CD\u09B0\u09BE\u09B9\u09CD\u09AE\u09A3\u09AC\u09BE\u09A1\u09BC\u09BF\u09AF\u09BC\u09BE 23.96 91.11|Sylhet \u09B8\u09BF\u09B2\u09C7\u099F 24.90 91.87|Moulvibazar \u09AE\u09CC\u09B2\u09AD\u09C0\u09AC\u09BE\u099C\u09BE\u09B0 24.48 91.77|Habiganj \u09B9\u09AC\u09BF\u0997\u099E\u09CD\u099C 24.38 91.42|Sunamganj \u09B8\u09C1\u09A8\u09BE\u09AE\u0997\u099E\u09CD\u099C 25.07 91.40|Rajshahi \u09B0\u09BE\u099C\u09B6\u09BE\u09B9\u09C0 24.37 88.60|Chapainawabganj \u099A\u09BE\u0981\u09AA\u09BE\u0987\u09A8\u09AC\u09BE\u09AC\u0997\u099E\u09CD\u099C 24.60 88.27|Naogaon \u09A8\u0993\u0997\u09BE\u0981 24.80 88.94|Natore \u09A8\u09BE\u099F\u09CB\u09B0 24.41 88.99|Pabna \u09AA\u09BE\u09AC\u09A8\u09BE 24.00 89.24|Sirajganj \u09B8\u09BF\u09B0\u09BE\u099C\u0997\u099E\u09CD\u099C 24.45 89.70|Bogura \u09AC\u0997\u09C1\u09A1\u09BC\u09BE 24.85 89.37|Joypurhat \u099C\u09AF\u09BC\u09AA\u09C1\u09B0\u09B9\u09BE\u099F 25.10 89.02|Rangpur \u09B0\u0982\u09AA\u09C1\u09B0 25.74 89.25|Dinajpur \u09A6\u09BF\u09A8\u09BE\u099C\u09AA\u09C1\u09B0 25.63 88.64|Gaibandha \u0997\u09BE\u0987\u09AC\u09BE\u09A8\u09CD\u09A7\u09BE 25.33 89.54|Kurigram \u0995\u09C1\u09A1\u09BC\u09BF\u0997\u09CD\u09B0\u09BE\u09AE 25.81 89.65|Lalmonirhat \u09B2\u09BE\u09B2\u09AE\u09A8\u09BF\u09B0\u09B9\u09BE\u099F 25.92 89.45|Nilphamari \u09A8\u09C0\u09B2\u09AB\u09BE\u09AE\u09BE\u09B0\u09C0 25.93 88.86|Panchagarh \u09AA\u099E\u09CD\u099A\u0997\u09A1\u09BC 26.33 88.55|Thakurgaon \u09A0\u09BE\u0995\u09C1\u09B0\u0997\u09BE\u0981\u0993 26.03 88.46|Khulna \u0996\u09C1\u09B2\u09A8\u09BE 22.82 89.55|Bagerhat \u09AC\u09BE\u0997\u09C7\u09B0\u09B9\u09BE\u099F 22.66 89.79|Satkhira \u09B8\u09BE\u09A4\u0995\u09CD\u09B7\u09C0\u09B0\u09BE 22.72 89.07|Jashore \u09AF\u09B6\u09CB\u09B0 23.17 89.21|Jhenaidah \u099D\u09BF\u09A8\u09BE\u0987\u09A6\u09B9 23.54 89.15|Magura \u09AE\u09BE\u0997\u09C1\u09B0\u09BE 23.49 89.42|Narail \u09A8\u09A1\u09BC\u09BE\u0987\u09B2 23.17 89.51|Kushtia \u0995\u09C1\u09B7\u09CD\u099F\u09BF\u09AF\u09BC\u09BE 23.90 89.12|Meherpur \u09AE\u09C7\u09B9\u09C7\u09B0\u09AA\u09C1\u09B0 23.76 88.63|Chuadanga \u099A\u09C1\u09AF\u09BC\u09BE\u09A1\u09BE\u0999\u09CD\u0997\u09BE 23.64 88.84|Barishal \u09AC\u09B0\u09BF\u09B6\u09BE\u09B2 22.70 90.37|Bhola \u09AD\u09CB\u09B2\u09BE 22.69 90.65|Patuakhali \u09AA\u099F\u09C1\u09AF\u09BC\u09BE\u0996\u09BE\u09B2\u09C0 22.36 90.33|Pirojpur \u09AA\u09BF\u09B0\u09CB\u099C\u09AA\u09C1\u09B0 22.58 89.97|Jhalokathi \u099D\u09BE\u09B2\u0995\u09BE\u09A0\u09BF 22.64 90.20|Barguna \u09AC\u09B0\u0997\u09C1\u09A8\u09BE 22.16 90.12|Kolkata \u0995\u09B2\u0995\u09BE\u09A4\u09BE 22.57 88.36|Delhi \u09A6\u09BF\u09B2\u09CD\u09B2\u09BF 28.61 77.21|Mumbai \u09AE\u09C1\u09AE\u09CD\u09AC\u09BE\u0987 19.08 72.88|Karachi \u0995\u09B0\u09BE\u099A\u09BF 24.86 67.01|Lahore \u09B2\u09BE\u09B9\u09CB\u09B0 31.55 74.34|Kathmandu \u0995\u09BE\u09A0\u09AE\u09BE\u09A8\u09CD\u09A1\u09C1 27.72 85.32|Dubai \u09A6\u09C1\u09AC\u09BE\u0987 25.20 55.27|Abu-Dhabi \u0986\u09AC\u09C1\u09A7\u09BE\u09AC\u09BF 24.45 54.38|Riyadh \u09B0\u09BF\u09AF\u09BC\u09BE\u09A6 24.71 46.68|Jeddah \u099C\u09C7\u09A6\u09CD\u09A6\u09BE 21.49 39.19|Makkah \u09AE\u0995\u09CD\u0995\u09BE 21.39 39.86|Madinah \u09AE\u09A6\u09BF\u09A8\u09BE 24.47 39.61|Doha \u09A6\u09CB\u09B9\u09BE 25.29 51.53|Kuwait \u0995\u09C1\u09AF\u09BC\u09C7\u09A4 29.38 47.99|Muscat \u09AE\u09BE\u09B8\u09CD\u0995\u09BE\u099F 23.59 58.41|Kuala-Lumpur \u0995\u09C1\u09AF\u09BC\u09BE\u09B2\u09BE\u09B2\u09BE\u09AE\u09AA\u09C1\u09B0 3.14 101.69|Singapore \u09B8\u09BF\u0999\u09CD\u0997\u09BE\u09AA\u09C1\u09B0 1.35 103.82|London \u09B2\u09A8\u09CD\u09A1\u09A8 51.51 -0.13|Rome \u09B0\u09CB\u09AE 41.90 12.50|New-York \u09A8\u09BF\u0989\u0987\u09AF\u09BC\u09B0\u09CD\u0995 40.71 -74.01|Toronto \u099F\u09B0\u09A8\u09CD\u099F\u09CB 43.65 -79.38|Sydney \u09B8\u09BF\u09A1\u09A8\u09BF -33.87 151.21|Istanbul \u0987\u09B8\u09CD\u09A4\u09BE\u09AE\u09CD\u09AC\u09C1\u09B2 41.01 28.98|Cairo \u0995\u09BE\u09AF\u09BC\u09B0\u09CB 30.04 31.24|Jakarta \u099C\u09BE\u0995\u09BE\u09B0\u09CD\u09A4\u09BE -6.21 106.85`.split("|").map((x) => {
+    const [n, b, lat, lon] = x.split(" ");
+    return { name: n.replace("Coxs", "Cox's").replace(/-/g, " "), bn: b, lat: +lat, lon: +lon };
+  });
+  var OLD = { chittagong: "chattogram", comilla: "cumilla", jessore: "jashore", barisal: "barishal", bogra: "bogura", mecca: "makkah", medina: "madinah", calcutta: "kolkata", coxsbazar: "coxsbazar" };
+  var key = (s) => s.toLowerCase().normalize("NFC").replace(/[^a-z\u0980-\u09ff]/g, "");
+  function city(q) {
+    let k = key(q.replace(/ (?:district|city|জেলা|শহর)$/i, ""));
+    k = OLD[k] || k;
+    if (k.length < 2) return null;
+    return L.find((c) => key(c.name) === k || key(c.bn) === k) || null;
   }
 
   // core.js
@@ -394,6 +410,13 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
   var reminders = () => sql("SELECT id,due,text FROM reminders WHERE done=0 ORDER BY due");
   var memory = () => sql("SELECT id,fact FROM memory ORDER BY id DESC LIMIT 60");
   var hm = (d) => new Date(d).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  var net = () => pref("web", "off") === "on";
+  async function mayGo(turn, what) {
+    if (net() || turn.net) return true;
+    if (!navigator.onLine) return false;
+    turn.net = await turn.approve(turn.bn ? "\u098F\u099F\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09B2\u09BE\u0997\u09AC\u09C7\u0964 \u09AF\u09BE\u09AC?" : "This needs the internet. May I?", what);
+    return turn.net;
+  }
   var http = async (url, o = {}) => {
     const r = await phone("http", { url, ...o });
     if (r.status >= 400) throw Object.assign(new Error(`The website answered ${r.status}.`), { status: r.status, text: r.text });
@@ -408,6 +431,8 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
   var UA = { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36", "Accept-Language": "en" };
   async function place(name) {
     var _a;
+    const c = city(name);
+    if (c) return { ...c, country: "" };
     const r = (_a = JSON.parse((await http("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(name))).text).results) == null ? void 0 : _a[0];
     if (!r) throw new Error("I do not know that place. Give the name of a city.");
     return { name: r.name, country: r.country || "", lat: r.latitude, lon: r.longitude };
@@ -436,10 +461,10 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     const l = bangla(text) ? "bn" : "en", q = text.replace(/[?!.।"]/g, " ").replace(WEAK, " ").replace(WEAK, " ").replace(/\s+/g, " ").trim();
     if (!q) return null;
     const j = JSON.parse((await http(`https://${l}.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=3&gsrsearch=${encodeURIComponent(q)}&prop=extracts|pageprops&exintro=1&explaintext=1&exlimit=3&redirects=1`, { headers: { "User-Agent": "Heer/1 (https://github.com/md-Amirhamja/Heer)" } })).text);
-    const L2 = Object.values(((_a = j.query) == null ? void 0 : _a.pages) || {}).filter((p2) => {
+    const L3 = Object.values(((_a = j.query) == null ? void 0 : _a.pages) || {}).filter((p2) => {
       var _a2;
       return ((_a2 = p2.extract) == null ? void 0 : _a2.length) > 40 && !("disambiguation" in (p2.pageprops || {}));
-    }).sort((a, b) => a.index - b.index), p = L2[0];
+    }).sort((a, b) => a.index - b.index), p = L3[0];
     if (!p) return null;
     const s = p.extract.replace(/\s*\([^()]*(?:\([^()]*\)[^()]*)*\)/g, "").replace(/\s+/g, " ").trim(), S2 = s.match(/.+?[.।!?](?=\s|$)/g) || [s];
     let out = "";
@@ -470,15 +495,15 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
       if (!q.contacts) throw new Error("I may not see your contacts. Tell the user to allow Contacts for Heer in the phone settings.");
     }
     const words2 = { mom: ["mom", "ma", "mum", "mother", "ammu", "amma", "\u0986\u09AE\u09CD\u09AE\u09C1", "\u09AE\u09BE", "\u0986\u09AE\u09CD\u09AE\u09BE"], dad: ["dad", "baba", "father", "abbu", "abba", "\u0986\u09AC\u09CD\u09AC\u09C1", "\u09AC\u09BE\u09AC\u09BE", "\u0986\u09AC\u09CD\u09AC\u09BE"] }, low2 = name.toLowerCase().replace(/^my /, ""), same = Object.values(words2).find((w) => w.includes(low2)) || [low2];
-    let L2 = [];
+    let L3 = [];
     for (const w of [name.replace(/^my /i, ""), ...same.filter((x) => x !== low2)]) {
-      L2 = rankPeople(w, await phone("contacts", { q: w }));
-      if (same.length > 1) L2 = L2.filter((x) => x.s <= 1);
-      if (L2.length) break;
+      L3 = rankPeople(w, await phone("contacts", { q: w }));
+      if (same.length > 1) L3 = L3.filter((x) => x.s <= 1);
+      if (L3.length) break;
     }
-    if (!L2.length && low2.includes(" ")) L2 = rankPeople(name, await phone("contacts", { q: name.split(" ")[0] })).filter((x) => far(low2, x.name.toLowerCase()) / Math.max(low2.length, x.name.length) < 0.35);
-    if (!L2.length) throw new Error(`I found nobody called "${name}" in the contacts. Ask the user for the exact name or the number.`);
-    const best = L2.filter((x) => x.s === L2[0].s);
+    if (!L3.length && low2.includes(" ")) L3 = rankPeople(name, await phone("contacts", { q: name.split(" ")[0] })).filter((x) => far(low2, x.name.toLowerCase()) / Math.max(low2.length, x.name.length) < 0.35);
+    if (!L3.length) throw new Error(`I found nobody called "${name}" in the contacts. Ask the user for the exact name or the number.`);
+    const best = L3.filter((x) => x.s === L3[0].s);
     if (best.length === 1 || best.every((x) => x.name === best[0].name && best.length === 1)) return best[0];
     const i = await ui.choose(bangla(name) ? "\u0995\u09CB\u09A8\u099C\u09A8?" : "Which one?", best.slice(0, 6).map((x) => `${x.name}  ${x.number}`));
     if (i < 0) throw Object.assign(new Error("The user chose nobody. Do not try again."), { denied: true });
@@ -621,8 +646,8 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     { name: "play_music", desc: "Play a song or video now.", p: { query: S("song, singer or mood; empty for any music") }, opt: ["query"], run: async (a) => {
       var _a;
       const q = ((_a = a.query) == null ? void 0 : _a.trim()) || ["popular bangla songs", "relaxing music", "arijit singh best songs"][Math.floor(Math.random() * 3)];
-      if (navigator.onLine) try {
-        const L2 = await youtube(q), x = L2.find((v) => v.secs > 60 && v.secs < 1500) || L2[0];
+      if (navigator.onLine && net()) try {
+        const L3 = await youtube(q), x = L3.find((v) => v.secs > 60 && v.secs < 1500) || L3[0];
         if (x) {
           await phone("url", { url: "https://www.youtube.com/watch?v=" + x.id });
           return `Playing "${x.title}" on YouTube.`;
@@ -721,7 +746,7 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     { name: "web_search", desc: "Search the internet for facts, news, prices, people or anything you are not sure of.", p: { query: S("") }, web: true, run: async (a) => {
       var _a;
       const h = (await http("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(a.query), { headers: UA })).text, d = new DOMParser().parseFromString(h, "text/html");
-      let L2 = [...d.querySelectorAll(".result:not(.result--ad)")].map((x) => {
+      let L3 = [...d.querySelectorAll(".result:not(.result--ad)")].map((x) => {
         var _a2;
         const l = x.querySelector(".result__a");
         let u = (l == null ? void 0 : l.getAttribute("href")) || "";
@@ -731,11 +756,11 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
         }
         return { t: l == null ? void 0 : l.textContent.trim(), u, s: ((_a2 = x.querySelector(".result__snippet")) == null ? void 0 : _a2.textContent.trim()) || "" };
       }).filter((x) => x.t && /^https?:/.test(x.u)).slice(0, 5);
-      if (!L2.length) {
+      if (!L3.length) {
         const l = bangla(a.query) ? "bn" : "en", j = JSON.parse((await http(`https://${l}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=4&srsearch=` + encodeURIComponent(a.query))).text);
-        L2 = (((_a = j.query) == null ? void 0 : _a.search) || []).map((x) => ({ t: x.title, u: `https://${l}.wikipedia.org/wiki/` + encodeURIComponent(x.title.replace(/ /g, "_")), s: new DOMParser().parseFromString(x.snippet, "text/html").body.textContent }));
+        L3 = (((_a = j.query) == null ? void 0 : _a.search) || []).map((x) => ({ t: x.title, u: `https://${l}.wikipedia.org/wiki/` + encodeURIComponent(x.title.replace(/ /g, "_")), s: new DOMParser().parseFromString(x.snippet, "text/html").body.textContent }));
       }
-      return L2.map((x, i) => `${i + 1}. ${x.t}
+      return L3.map((x, i) => `${i + 1}. ${x.t}
 ${x.u}
 ${x.s.slice(0, 260)}`).join("\n") || "No results.";
     } },
@@ -749,13 +774,15 @@ ${x.s.slice(0, 260)}`).join("\n") || "No results.";
   var NO = () => {
     throw Object.assign(new Error("The user said NO to this. Do not try it again. Ask what they would like instead."), { denied: true });
   };
-  var like = (L2, k, q) => {
+  var like = (L3, k, q) => {
     var _a;
     const w = q.toLowerCase().split(/\s+/).filter((x) => x.length > 1);
-    return (_a = L2.map((r) => [w.filter((x) => r[k].toLowerCase().includes(x)).length, r]).filter((x) => x[0]).sort((a, b) => b[0] - a[0])[0]) == null ? void 0 : _a[1];
+    return (_a = L3.map((r) => [w.filter((x) => r[k].toLowerCase().includes(x)).length, r]).filter((x) => x[0]).sort((a, b) => b[0] - a[0])[0]) == null ? void 0 : _a[1];
   };
+  var CORE = /* @__PURE__ */ new Set();
+  var tiny = () => mode() === "phone" && info.ram < 5.4;
   var map = new Map(TOOLS.map((t) => [t.name, t]));
-  var usable = () => TOOLS.filter((t) => !t.hide && (!t.when || t.when()) && (!t.web || pref("web", "on") === "on"));
+  var usable = () => TOOLS.filter((t) => !t.hide && (!t.when || t.when()) && (t.name !== "read_webpage" || net()) && !(tiny() && !CORE.has(t.name)));
   var schema = () => usable().map((t) => ({ name: t.name, description: t.desc, parameters: { type: "object", properties: t.p, required: Object.keys(t.p).filter((k) => {
     var _a;
     return !((_a = t.opt) == null ? void 0 : _a.includes(k));
@@ -765,6 +792,7 @@ ${x.s.slice(0, 260)}`).join("\n") || "No results.";
     const t = map.get(name);
     if (!t || t.when && !t.when()) return { ok: false, text: `Error: there is no tool called ${name}.` };
     if (t.web && !navigator.onLine) return { ok: false, text: "Error: there is no internet now." };
+    if (t.web && !await mayGo(turn, { weather: turn.bn ? "\u09B6\u09C1\u09A7\u09C1 \u099C\u09BE\u09AF\u09BC\u0997\u09BE\u09B0 \u09A8\u09BE\u09AE \u0993 \u0985\u09AC\u09B8\u09CD\u09A5\u09BE\u09A8 \u09AF\u09BE\u09AC\u09C7 open-meteo.com-\u098F\u0964" : "Only the place goes to open-meteo.com.", web_search: (turn.bn ? "\u09B6\u09C1\u09A7\u09C1 \u098F\u099F\u09C1\u0995\u09C1 \u09AF\u09BE\u09AC\u09C7 DuckDuckGo-\u09A4\u09C7: " : "Only this goes to DuckDuckGo: ") + ((args == null ? void 0 : args.query) || ""), read_webpage: (args == null ? void 0 : args.url) || "" }[name] || "")) return { ok: false, denied: true, text: "Error: the user wants to stay offline. Answer from what you know, and say if you are not sure." };
     try {
       args = args && typeof args === "object" ? args : {};
       for (const k in t.p) {
@@ -856,24 +884,25 @@ ${x.s.slice(0, 260)}`).join("\n") || "No results.";
   var CLOUD = { gemini: { name: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", models: "https://generativelanguage.googleapis.com/v1beta/openai/models", model: "gemini-3.8-flash", get: "https://aistudio.google.com/apikey" }, claude: { name: "Claude", url: "https://api.anthropic.com/v1/chat/completions", model: "claude-sonnet-5-6", get: "https://platform.claude.com/settings/keys" }, openai: { name: "OpenAI", url: "https://api.openai.com/v1/chat/completions", model: "gpt-4.1-mini", get: "https://platform.openai.com/api-keys" } };
   var mode = () => pref("brain", "phone");
   var about = () => {
-    const L2 = [];
-    if (pref("name")) L2.push("Name: " + pref("name"));
-    if (pref("gender")) L2.push("Gender: " + pref("gender"));
-    if (pref("religion")) L2.push(`Religion: ${pref("religion")}. Respect it; mention prayer only for Muslims, and never bring religion up yourself.`);
-    if (pref("age")) L2.push(`Age: ${pref("age")}${+pref("age") < 18 ? ". A young person: keep everything suitable and simple." : ""}`);
-    if (pref("city")) L2.push("City: " + pref("city"));
-    return L2.map((x) => "- " + x).join("\n");
+    const L3 = [];
+    if (pref("name")) L3.push("Name: " + pref("name"));
+    if (pref("gender")) L3.push("Gender: " + pref("gender"));
+    if (pref("religion")) L3.push(`Religion: ${pref("religion")}. Respect it; mention prayer only for Muslims, and never bring religion up yourself.`);
+    if (pref("age")) L3.push(`Age: ${pref("age")}${+pref("age") < 18 ? ". A young person: keep everything suitable and simple." : ""}`);
+    if (pref("city")) L3.push("City: " + pref("city"));
+    return L3.map((x) => "- " + x).join("\n");
   };
   var system = (mem) => {
     var _a;
-    return `You are Heer (\u09B9\u09C0\u09B0), a private assistant living in this Android phone. You are female: calm, sharp, warm, like a clever friend. Amir created the Heer app. If asked which model you are, say the truth: ${mode() === "phone" ? "Gemma 4 E2B, an open model running on this phone" : (_a = CLOUD[mode()]) == null ? void 0 : _a.name}.
+    return tiny() ? `You are Heer (\u09B9\u09C0\u09B0), a warm, clever friend and assistant living in this phone. You are female. Amir made you. Answer in the language of the user's last message; in Bangla say "\u09A4\u09C1\u09AE\u09BF" and use easy everyday words. One to three short sentences. If you are not sure of a fact, say so; never invent. You cannot do things on the phone in this talk, so never say you did. No emoji, no "How can I help you?".
+${[about(), ...mem.slice(0, 8).map((m) => "- " + m.fact)].filter(Boolean).join("\n")}` : `You are Heer (\u09B9\u09C0\u09B0), a private assistant living in this Android phone. You are female: calm, sharp, warm, like a clever friend. Amir created the Heer app. If asked which model you are, say the truth: ${mode() === "phone" ? "Gemma 4 E2B, an open model running on this phone" : (_a = CLOUD[mode()]) == null ? void 0 : _a.name}.
 
 RULES
 - If the user wants something done on the phone, call the right tool now. Never say you did something unless a tool result says so. Never promise to do it later.
 - Several things asked: do them one after another, then say briefly what happened.
 - If a tool gives an error, fix the cause or say plainly what did not work. Do not repeat the same call.
 - For every sum use calculate, never guess a number: first work out what has to be added, taken away, multiplied or shared. For puzzles, check the answer against each fact before you say it.
-- Well-known facts you are sure of: answer at once. For news, prices, people, or anything that can change, use web_search if it is there. If you are not sure of a fact, say so. Never invent.
+- Well-known facts you are sure of: answer at once. The user prefers to stay offline: use web_search or weather only when they ask for news, prices, weather or a search. If you are not sure of a fact, say so. Never invent.
 - Speech becomes text and has mistakes: understand what they most likely meant. If you truly cannot tell, ask one short question.
 - Questions, jokes, advice, feelings, study help: just answer. Work hard problems out step by step and check the result.
 - When the user tells a lasting fact about themselves, call save_memory.
@@ -901,7 +930,7 @@ ${[about(), ...mem.map((m) => "- " + m.fact)].filter(Boolean).join("\n") || "- n
     known = null;
   };
   async function mind() {
-    const k = [pref("chat"), mode(), about(), pref("web", "on")].join("|");
+    const k = [pref("chat"), mode(), about(), pref("web", "off")].join("|");
     if ((known == null ? void 0 : known.k) !== k) missed = [], known = { k, sys: system(await memory()), tools: schema(), key: k + "|" + Date.now() };
     return known;
   }
@@ -917,7 +946,7 @@ ${[about(), ...mem.map((m) => "- " + m.fact)].filter(Boolean).join("\n") || "- n
       if (!(await phone("brain.state")).ready) return;
       const m = await mind(), all = (await messages()).filter((x) => x.content);
       if (active) return;
-      await phone("brain.warm", { key: m.key, system: m.sys, history: past(all, 12), tools: m.tools });
+      await phone("brain.warm", { key: m.key, system: m.sys, history: past(all, tiny() ? 4 : 12), tools: m.tools });
     } catch {
     }
   }
@@ -1020,7 +1049,7 @@ ${[about(), ...mem.map((m) => "- " + m.fact)].filter(Boolean).join("\n") || "- n
     try {
       const q = parse(text);
       if (q && q.every((c) => map.has(c.tool) && (!map.get(c.tool).when || map.get(c.tool).when()))) {
-        const L2 = [];
+        const L3 = [];
         let bad = null;
         for (const c of q) {
           const r = await doIt(c.tool, c.args);
@@ -1033,10 +1062,10 @@ ${[about(), ...mem.map((m) => "- " + m.fact)].filter(Boolean).join("\n") || "- n
             bad = r;
             break;
           }
-          L2.push(reply(c, r.text, bn));
+          L3.push(reply(c, r.text, bn));
         }
-        if (!bad || L2.length || !await ready()) {
-          out(L2.join(" ") || problem(bad.text, bn));
+        if (!bad || L3.length || !await ready()) {
+          out(L3.join(" ") || problem(bad.text, bn));
           return finish();
         }
         if (/nobody called|no app like|No app|locked|torch|not on this phone|contacts/i.test(bad.text)) {
@@ -1052,7 +1081,7 @@ ${[about(), ...mem.map((m) => "- " + m.fact)].filter(Boolean).join("\n") || "- n
         return finish();
       }
       if (!await ready()) {
-        if (LOOK.test(text) && navigator.onLine && pref("web", "on") === "on") {
+        if (LOOK.test(text) && navigator.onLine && await mayGo(turn, bn ? "\u09B6\u09C1\u09A7\u09C1 \u09AA\u09CD\u09B0\u09B6\u09CD\u09A8\u099F\u09BE \u09AF\u09BE\u09AC\u09C7 Wikipedia-\u09A4\u09C7\u0964 \u0986\u09B0 \u0995\u09BF\u099B\u09C1 \u09A8\u09BE\u0964" : "Only your question goes to Wikipedia. Nothing else.")) {
           ui.step("web_search", { query: text });
           const r = await lookup(text).catch(() => null);
           if (me.off) return finish();
@@ -1065,18 +1094,18 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
           }
         }
         if (!info.brainFits) {
-          out(bn ? '\u098F\u099F\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF \u09B8\u09CD\u09AE\u09BE\u09B0\u09CD\u099F \u09AC\u09CD\u09B0\u09C7\u0987\u09A8 \u09B2\u09BE\u0997\u09AC\u09C7\u0964 \u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09AE\u09C7\u09AE\u09CB\u09B0\u09BF \u0995\u09AE, \u09A4\u09BE\u0987 \u0985\u09A8\u09B2\u09BE\u0987\u09A8 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8 \u09B8\u09AC\u099A\u09C7\u09AF\u09BC\u09C7 \u09AD\u09BE\u09B2\u09CB \u099A\u09B2\u09AC\u09C7: Settings > Google Gemini > Set up\u0964 \u09A4\u09A4\u0995\u09CD\u09B7\u09A3 \u0995\u09B2, \u09AE\u09C7\u09B8\u09C7\u099C, \u0997\u09BE\u09A8, \u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE, \u09B9\u09BF\u09B8\u09BE\u09AC, \u0986\u09AC\u09B9\u09BE\u0993\u09AF\u09BC\u09BE \u0986\u09B0 "\u0995\u09C7, \u0995\u09C0, \u0995\u09CB\u09A5\u09BE\u09AF\u09BC" \u09AA\u09CD\u09B0\u09B6\u09CD\u09A8 \u0986\u09AE\u09BF \u09AA\u09BE\u09B0\u09BF\u0964' : 'I need a smart brain for that. This phone has little memory, so an online brain runs best: Settings > Google Gemini > Set up. Until then I can call, write messages, play music, set alarms, do sums, tell the weather and answer "who, what, where" questions.');
+          out(bn ? "\u098F\u099F\u09BE \u09AC\u09CB\u099D\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF \u09AC\u09CD\u09B0\u09C7\u0987\u09A8 \u09B2\u09BE\u0997\u09C7, \u0986\u09B0 \u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09AE\u09C7\u09AE\u09CB\u09B0\u09BF \u09A4\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF \u0995\u09AE\u0964 \u0995\u09B2, \u09AE\u09C7\u09B8\u09C7\u099C, \u0997\u09BE\u09A8, \u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE, \u09B9\u09BF\u09B8\u09BE\u09AC, \u09B0\u09BF\u09AE\u09BE\u0987\u09A8\u09CD\u09A1\u09BE\u09B0 \u098F\u09B8\u09AC \u0986\u09AE\u09BF \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u099B\u09BE\u09A1\u09BC\u09BE\u0987 \u09AA\u09BE\u09B0\u09BF\u0964" : "I need a brain to understand that, and this phone has too little memory for it. Calls, messages, music, alarms, sums and reminders I can do without internet.");
           return finish();
         }
-        out(bn ? "\u098F\u099F\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF \u0986\u09AE\u09BE\u09B0 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8 \u09B2\u09BE\u0997\u09AC\u09C7\u0964 Settings \u09A5\u09C7\u0995\u09C7 \u098F\u0995\u09AC\u09BE\u09B0 \u09A8\u09BE\u09AE\u09BF\u09AF\u09BC\u09C7 \u09A8\u09BE\u0993 (\u09E8.\u09EB \u099C\u09BF\u09AC\u09BF), \u0985\u09A5\u09AC\u09BE \u09A8\u09BF\u099C\u09C7\u09B0 key \u09A6\u09BF\u09AF\u09BC\u09C7 \u0985\u09A8\u09B2\u09BE\u0987\u09A8 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8 \u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09CB\u0964 \u09A4\u09A4\u0995\u09CD\u09B7\u09A3 \u0985\u09CD\u09AF\u09BE\u09AA \u0996\u09CB\u09B2\u09BE, \u0995\u09B2, \u09AE\u09C7\u09B8\u09C7\u099C, \u0997\u09BE\u09A8, \u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE, \u099F\u09B0\u09CD\u099A \u098F\u09B8\u09AC \u0986\u09AE\u09BF \u09AA\u09BE\u09B0\u09BF\u0964" : "I need my brain for that. Get it once in Settings (2.5 GB), or turn on an online brain with your own key. Until then I can open apps, call, write messages, play music, set alarms and reminders, and more.");
+        out(bn ? "\u098F\u099F\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF \u0986\u09AE\u09BE\u09B0 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8 \u09B2\u09BE\u0997\u09AC\u09C7\u0964 Settings \u09A5\u09C7\u0995\u09C7 \u098F\u0995\u09AC\u09BE\u09B0 \u09A8\u09BE\u09AE\u09BF\u09AF\u09BC\u09C7 \u09A8\u09BE\u0993 (\u09E8.\u09EB \u099C\u09BF\u09AC\u09BF), \u09A4\u09A4\u0995\u09CD\u09B7\u09A3 \u0985\u09CD\u09AF\u09BE\u09AA \u0996\u09CB\u09B2\u09BE, \u0995\u09B2, \u09AE\u09C7\u09B8\u09C7\u099C, \u0997\u09BE\u09A8, \u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE, \u099F\u09B0\u09CD\u099A \u098F\u09B8\u09AC \u0986\u09AE\u09BF \u09AA\u09BE\u09B0\u09BF\u0964" : "I need my brain for that. Get it once in Settings (2.5 GB). Until then I can open apps, call, write messages, play music, set alarms and reminders, and more.");
         return finish();
       }
-      const cloud2 = mode() !== "phone", { sys, tools, key } = await mind(), all = (await messages()).filter((m) => m.content), hist = past(all.slice(0, -1), cloud2 ? 30 : 12);
+      const cloud2 = mode() !== "phone", { sys, tools, key: key2 } = await mind(), all = (await messages()).filter((m) => m.content), hist = past(all.slice(0, -1), cloud2 ? 30 : tiny() ? 4 : 12);
       asked = true;
-      const sums = HARD(text) && (digits(text).match(/\d+/g) || []).length > 1;
+      const sums = HARD(text) && (digits(text).match(/\d+/g) || []).length > 1 && !tiny();
       const input = await status() + (!cloud2 && missed.length ? `[Meanwhile, without you having to think: ${missed.splice(0).slice(-4).join(" ")}]
 ` : "") + text + (voice && sums ? "\n(Turn this into one expression and use calculate. For clock times just work it out.)" : "") + (voice ? TALK[bn ? "bn" : "en"] : bn ? '\n(\u09AC\u09BE\u0982\u09B2\u09BE\u09AF\u09BC, \u09B8\u09B9\u099C \u099A\u09B2\u09BF\u09A4 \u09AD\u09BE\u09B7\u09BE\u09AF\u09BC \u0989\u09A4\u09CD\u09A4\u09B0 \u09A6\u09BE\u0993\u0964 "\u0986\u09AA\u09A8\u09BF" \u09A8\u09BE, "\u09A4\u09C1\u09AE\u09BF" \u09AC\u09B2\u09CB\u0964)' : "\n(Answer in English, unless this message asks for another language.)");
-      const order = ORDER.test(text), think = HARD(text) && !voice;
+      const order = ORDER.test(text), think = HARD(text) && !voice && !tiny();
       let nudged = false, step2 = 0;
       const seen = /* @__PURE__ */ new Map();
       let failed = 0;
@@ -1098,7 +1127,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
         let r;
         if (cloud2) r = await askCloud({ messages: msgs, tools }, onText);
         else {
-          const o = () => ({ key, system: sys, history: hist.map((m) => ({ role: m.role, content: m.content })), tools, input: next, think });
+          const o = () => ({ key: key2, system: sys, history: hist.map((m) => ({ role: m.role, content: m.content })), tools, input: next, think });
           r = await askPhone(o(), onText);
           if (r.again) r = await askPhone({ ...o(), history: hist.slice(-4).map((m) => ({ role: m.role, content: m.content })) }, onText);
         }
@@ -1162,8 +1191,8 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
   async function ready() {
     return mode() !== "phone" ? navigator.onLine || (await phone("brain.state")).ready : (await phone("brain.state")).ready;
   }
-  async function tryKey(id, key) {
-    const c = CLOUD[id], r = await phone("http", { url: c.url, method: "POST", key: id, tryKey: key, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: pref("model." + id) || c.model, max_tokens: 5, messages: [{ role: "user", content: "hi" }] }) });
+  async function tryKey(id, key2) {
+    const c = CLOUD[id], r = await phone("http", { url: c.url, method: "POST", key: id, tryKey: key2, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: pref("model." + id) || c.model, max_tokens: 5, messages: [{ role: "user", content: "hi" }] }) });
     if (r.status >= 400) {
       let m = "";
       try {
@@ -1173,7 +1202,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
       }
       throw new Error(r.status === 401 || r.status === 403 || /key/i.test(m) ? "This key is not accepted." : m || `The answer was ${r.status}.`);
     }
-    await phone("secret.set", { k: id, v: key });
+    await phone("secret.set", { k: id, v: key2 });
     await setPref("brain", id);
   }
 
@@ -1205,10 +1234,10 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     }
   }
   function dial(el2, pick) {
-    let L2 = [], B = [], p = 0, to = 0, raf = 0, landed = -1, W = 360, gap = 104, drag = null;
+    let L3 = [], B = [], p = 0, to = 0, raf = 0, landed = -1, W = 360, gap = 104, drag = null;
     const Y = 20, still = matchMedia("(prefers-reduced-motion:reduce)");
     el2.innerHTML = '<svg aria-hidden="true"><defs><radialGradient id="dg" gradientUnits="userSpaceOnUse" r="230"><stop offset="0" stop-color="#f3eeff"/><stop offset=".16" stop-color="#b794f4"/><stop offset=".55" stop-color="#7a3fd1"/><stop offset="1" stop-color="#4b2d8a" stop-opacity=".2"/></radialGradient><radialGradient id="dh"><stop offset="0" stop-color="#a06bff" stop-opacity=".9"/><stop offset=".5" stop-color="#7a3fd1" stop-opacity=".36"/><stop offset="1" stop-color="#7a3fd1" stop-opacity="0"/></radialGradient></defs><g id="dt"></g><ellipse id="dl" rx="60" ry="38" fill="url(#dh)" stroke="none"/><path id="dp" stroke="url(#dg)" stroke-width="2.4"/><g id="dk"><circle r="11" fill="#1a1138" stroke="#4b2d8a"/><path d="M-3-3-6 0-3 3M3-3 6 0 3 3" stroke="#e6d8ff" stroke-width="1.6"/></g></svg>';
-    const q = (i) => el2.querySelector("#" + i), cl = (v) => Math.max(0, Math.min(L2.length - 1, v));
+    const q = (i) => el2.querySelector("#" + i), cl = (v) => Math.max(0, Math.min(L3.length - 1, v));
     function paint() {
       const c = W / 2;
       let d = `M0 ${Y}`;
@@ -1241,7 +1270,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
         landed = p;
         tick(true);
         mark();
-        pick(L2[p][0]);
+        pick(L3[p][0]);
       }
       paint();
       if (p !== to) raf = requestAnimationFrame(step2);
@@ -1267,7 +1296,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
         drag.v = 0.7 * drag.v + 0.3 * (e.clientX - drag.l) / Math.max(1, n - drag.t);
         drag.l = e.clientX;
         drag.t = n;
-        to = Math.max(-0.35, Math.min(L2.length - 0.65, drag.p - (e.clientX - drag.x) / gap));
+        to = Math.max(-0.35, Math.min(L3.length - 0.65, drag.p - (e.clientX - drag.x) / gap));
         p = to;
         if (Math.floor((p + 0.5 / 8) * 8) !== drag.k) {
           drag.k = Math.floor((p + 0.5 / 8) * 8);
@@ -1287,7 +1316,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
         const i = cl(Math.round(p + (e.clientX - el2.getBoundingClientRect().left - W / 2) / gap));
         if (i === Math.round(to)) {
           tick(true);
-          pick(L2[i][0], true);
+          pick(L3[i][0], true);
         } else move(i);
       }
     };
@@ -1305,35 +1334,35 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     }).observe(el2);
     return { set(items) {
       var _a;
-      const cur2 = (_a = L2[Math.round(to)]) == null ? void 0 : _a[0];
-      L2 = items;
+      const cur2 = (_a = L3[Math.round(to)]) == null ? void 0 : _a[0];
+      L3 = items;
       B.forEach((b) => b.remove());
-      B = L2.map(([, n], i) => {
+      B = L3.map(([, n], i) => {
         const b = document.createElement("button");
         b.type = "button";
         b.setAttribute("role", "tab");
         b.append(n, document.createElement("small"));
         b.onclick = (e) => {
           if (!e.detail) {
-            if (i === Math.round(to)) pick(L2[i][0], true);
+            if (i === Math.round(to)) pick(L3[i][0], true);
             else move(i);
           }
         };
         el2.append(b);
         return b;
       });
-      p = to = landed = Math.max(0, L2.findIndex((x) => x[0] === cur2));
+      p = to = landed = Math.max(0, L3.findIndex((x) => x[0] === cur2));
       mark();
       this.words();
       paint();
     }, words() {
       B.forEach((b, i) => {
         var _a, _b;
-        const t = ((_b = (_a = L2[i])[2]) == null ? void 0 : _b.call(_a)) || "";
+        const t = ((_b = (_a = L3[i])[2]) == null ? void 0 : _b.call(_a)) || "";
         if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
       });
     }, go(id) {
-      const i = L2.findIndex((x) => x[0] === id);
+      const i = L3.findIndex((x) => x[0] === id);
       if (i >= 0) {
         if (i === Math.round(to) && !raf) pick(id);
         else move(i);
@@ -1344,8 +1373,8 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
   // app.js
   var $ = (i) => document.getElementById(i);
   var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  var L = "en";
-  var T = (en, bn) => L === "bn" ? bn : en;
+  var L2 = "en";
+  var T = (en, bn) => L2 === "bn" ? bn : en;
   var el = (t, c, x) => {
     const e = document.createElement(t);
     if (c) e.className = c;
@@ -1381,7 +1410,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     const n = pref("name");
     d.append(el("h1", "", T(h < 4 ? "Still awake?" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening", h < 4 ? "\u098F\u0996\u09A8\u09CB \u099C\u09C7\u0997\u09C7?" : h < 12 ? "\u09B6\u09C1\u09AD \u09B8\u0995\u09BE\u09B2" : h < 17 ? "\u09B6\u09C1\u09AD \u09A6\u09C1\u09AA\u09C1\u09B0" : "\u09B6\u09C1\u09AD \u09B8\u09A8\u09CD\u09A7\u09CD\u09AF\u09BE") + (n ? ", " + n : "")), el("p", "", T("What shall we do?", "\u0995\u09C0 \u0995\u09B0\u09AC \u09AC\u09B2\u09CB\u0964")));
     const g = el("div");
-    for (const x of T(["Play some music", "Set an alarm for 7 am", "Weather today", "Show the cat", "Tell me a joke"], ["\u098F\u0995\u099F\u09BE \u0997\u09BE\u09A8 \u099A\u09BE\u09B2\u09BE\u0993", "\u09B8\u0995\u09BE\u09B2 \u09ED\u099F\u09BE\u09AF\u09BC \u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE \u09A6\u09BE\u0993", "\u0986\u099C\u0995\u09C7\u09B0 \u0986\u09AC\u09B9\u09BE\u0993\u09AF\u09BC\u09BE", "\u09AC\u09BF\u09A1\u09BC\u09BE\u09B2\u099F\u09BE \u09A6\u09C7\u0996\u09BE\u0993", "\u098F\u0995\u099F\u09BE \u099C\u09CB\u0995\u09B8 \u09AC\u09B2\u09CB"])) {
+    for (const x of T(["Play some music", "Set an alarm for 7 am", "What is 25 x 4", "Show the cat", "Tell me a joke"], ["\u098F\u0995\u099F\u09BE \u0997\u09BE\u09A8 \u099A\u09BE\u09B2\u09BE\u0993", "\u09B8\u0995\u09BE\u09B2 \u09ED\u099F\u09BE\u09AF\u09BC \u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE \u09A6\u09BE\u0993", "\u09E8\u09EB \u0997\u09C1\u09A3 \u09EA \u0995\u09A4", "\u09AC\u09BF\u09A1\u09BC\u09BE\u09B2\u099F\u09BE \u09A6\u09C7\u0996\u09BE\u0993", "\u098F\u0995\u099F\u09BE \u099C\u09CB\u0995\u09B8 \u09AC\u09B2\u09CB"])) {
       const b = el("button", "", x);
       b.onclick = () => send(x);
       g.append(b);
@@ -1448,7 +1477,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     return all;
   }
   var askDone = null;
-  function ask(title, detail, list) {
+  function ask(title, detail, list, none) {
     return new Promise((ok) => {
       askDone == null ? void 0 : askDone(list ? -1 : false);
       $("at").textContent = title;
@@ -1469,14 +1498,14 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
       };
       if (list) {
         list.forEach((x, i) => add(x, i));
-        add(T("Nobody", "\u0995\u09C7\u0989 \u09A8\u09BE"), -1);
+        add(none || T("Nobody", "\u0995\u09C7\u0989 \u09A8\u09BE"), -1);
       } else {
         add(T("No", "\u09A8\u09BE"), false);
         add(T("Yes", "\u09B9\u09CD\u09AF\u09BE\u0981"), true, "p");
       }
       $("ask").hidden = false;
       $("ab").lastChild.focus();
-      if (talking) {
+      if (talking && !none) {
         talker.say(title);
         talker.then = () => hear();
       }
@@ -1513,7 +1542,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     if (!$("pm").contains(e.target)) ideas(false);
   });
   function words() {
-    document.documentElement.lang = L;
+    document.documentElement.lang = L2;
     $("gh").children[0].textContent = T("Ask Heer", "\u09B9\u09C0\u09B0\u0995\u09C7 \u09AC\u09B2\u09CB");
     $("gh").children[1].textContent = T("anything", "\u09AF\u09BE \u0996\u09C1\u09B6\u09BF");
     $("pm").innerHTML = "";
@@ -1584,7 +1613,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     listening = true;
     state("listening");
     tick(true);
-    await phone("hear", { lang: L === "bn" ? "bn-BD" : "en-US", offline: true }).catch(() => {
+    await phone("hear", { lang: L2 === "bn" ? "bn-BD" : "en-US", offline: true }).catch(() => {
       listening = false;
       state("rest");
     });
@@ -1603,6 +1632,20 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     listening = false;
     level = 0;
     if (d.error) {
+      if (d.error === "private") {
+        state("rest");
+        const bn = L2 === "bn", k = bn ? "bn" : "en", c = await ask(T("How may I hear you?", "\u09A4\u09CB\u09AE\u09BE\u09B0 \u0995\u09A5\u09BE \u0995\u09C0\u09AD\u09BE\u09AC\u09C7 \u09B6\u09C1\u09A8\u09AC?"), T("Private hearing stays on this phone. The speech service of the phone may send your voice to Google.", "\u09AA\u09CD\u09B0\u09BE\u0987\u09AD\u09C7\u099F \u09B6\u09CB\u09A8\u09BE \u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u0987 \u09A5\u09BE\u0995\u09C7\u0964 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09B8\u09BE\u09B0\u09CD\u09AD\u09BF\u09B8 \u09A4\u09CB\u09AE\u09BE\u09B0 \u0995\u09A3\u09CD\u09A0 Google-\u098F \u09AA\u09BE\u09A0\u09BE\u09A4\u09C7 \u09AA\u09BE\u09B0\u09C7\u0964"), [T("Private hearing, download once: 46 MB", "\u09AA\u09CD\u09B0\u09BE\u0987\u09AD\u09C7\u099F \u09B6\u09CB\u09A8\u09BE, \u098F\u0995\u09AC\u09BE\u09B0 \u09A8\u09BE\u09AE\u09BE\u0993: \u09E7\u09E9\u09EE MB"), T("Speech service of the phone", "\u09AB\u09CB\u09A8\u09C7\u09B0 \u09B8\u09BE\u09B0\u09CD\u09AD\u09BF\u09B8")], T("Not now", "\u098F\u0996\u09A8 \u09A8\u09BE"));
+        if (c === 0) {
+          await phone("ear.get", { lang: k }).catch(() => {
+          });
+          $("ts").textContent = T("Downloading. Tap the microphone when it is finished.", "\u09A8\u09BE\u09AE\u099B\u09C7\u0964 \u09B6\u09C7\u09B7 \u09B9\u09B2\u09C7 \u09AE\u09BE\u0987\u0995 \u099A\u09BE\u09AA\u09CB\u0964");
+        }
+        if (c === 1) {
+          await setPref("hearnet", "1");
+          hear();
+        }
+        return;
+      }
       if (d.error === "quiet") {
         if (++quiet >= 2) {
           quiet = 0;
@@ -1679,8 +1722,8 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     hear();
   };
   $("tl").onclick = async () => {
-    L = L === "bn" ? "en" : "bn";
-    await setPref("lang", L);
+    L2 = L2 === "bn" ? "en" : "bn";
+    await setPref("lang", L2);
     words();
     refreshDial();
     if (listening) {
@@ -1769,7 +1812,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     saved = (await chats()).length;
     water = (await logs()).water || 0;
     D == null ? void 0 : D.words();
-    $("st").textContent = muslim() ? T(`${PN[nextPrayer().name][0]} in ${ago(nextPrayer().at)}`, `${PN[nextPrayer().name][1]} ${ago(nextPrayer().at)} \u09AA\u09B0\u09C7`) : (/* @__PURE__ */ new Date()).toLocaleDateString(L === "bn" ? "bn-BD" : "en-GB", { weekday: "short", day: "numeric", month: "short" });
+    $("st").textContent = muslim() ? T(`${PN[nextPrayer().name][0]} in ${ago(nextPrayer().at)}`, `${PN[nextPrayer().name][1]} ${ago(nextPrayer().at)} \u09AA\u09B0\u09C7`) : (/* @__PURE__ */ new Date()).toLocaleDateString(L2 === "bn" ? "bn-BD" : "en-GB", { weekday: "short", day: "numeric", month: "short" });
   }
   var row = (t, small, b) => {
     const r = el("div", "row"), s = el("span", "", t);
@@ -1813,8 +1856,8 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
   var PAGES = {
     async prayer(s) {
       const p = prayers(), n = nextPrayer(), l = await logs();
-      s.append(el("h3", "", T("Next prayer: ", "\u098F\u09B0 \u09AA\u09B0\u09C7: ") + PN[n.name][L === "bn" ? 1 : 0]), el("p", "big", ago(n.at)));
-      for (const k of NAMES) s.append(row(PN[k][L === "bn" ? 1 : 0], hm(p[k]), l[k] ? btn(T("Prayed", "\u09AA\u09A1\u09BC\u09C7\u099B\u09BF") + " \u2713", async () => {
+      s.append(el("h3", "", T("Next prayer: ", "\u098F\u09B0 \u09AA\u09B0\u09C7: ") + PN[n.name][L2 === "bn" ? 1 : 0]), el("p", "big", ago(n.at)));
+      for (const k of NAMES) s.append(row(PN[k][L2 === "bn" ? 1 : 0], hm(p[k]), l[k] ? btn(T("Prayed", "\u09AA\u09A1\u09BC\u09C7\u099B\u09BF") + " \u2713", async () => {
         await log(k, 0, true);
         re();
       }, "on") : btn(T("Mark prayed", "\u09AA\u09A1\u09BC\u09C7\u099B\u09BF"), async () => {
@@ -1883,7 +1926,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
       const m = await reminders();
       if (m.length) {
         s.append(el("h3", "", T("Reminders", "\u09B0\u09BF\u09AE\u09BE\u0987\u09A8\u09CD\u09A1\u09BE\u09B0")));
-        for (const x of m) s.append(row(x.text, new Date(x.due).toLocaleString(L === "bn" ? "bn-BD" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), btn(T("Cancel", "\u09AC\u09BE\u09A4\u09BF\u09B2"), async () => {
+        for (const x of m) s.append(row(x.text, new Date(x.due).toLocaleString(L2 === "bn" ? "bn-BD" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), btn(T("Cancel", "\u09AC\u09BE\u09A4\u09BF\u09B2"), async () => {
           await sql("DELETE FROM reminders WHERE id=?", x.id);
           await phone("reminders");
           re();
@@ -1935,7 +1978,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
             D.go("chat");
             warm();
           });
-          o.append(el("span", "", c.title), el("small", "", new Date(c.last).toLocaleString(L === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })));
+          o.append(el("span", "", c.title), el("small", "", new Date(c.last).toLocaleString(L2 === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })));
           const d = btn("x", async (b) => {
             if (!b.classList.contains("sure")) {
               b.classList.add("sure");
@@ -1963,15 +2006,15 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
       const u = await phone("update.state"), pet = await phone("pet");
       if (u.version) {
         head(T("New version", "\u09A8\u09A4\u09C1\u09A8 \u09AD\u09BE\u09B0\u09CD\u09B8\u09A8"));
-        st.append(row("Heer " + u.version, u.getting ? T("Downloading ", "\u09A8\u09BE\u09AE\u099B\u09C7 ") + (u.size ? Math.round(u.done / u.size * 100) + "%" : "") : (u.problem ? u.problem === "allow" ? T("Allow Heer to install apps, then press Update again. ", "Heer-\u0995\u09C7 \u0985\u09CD\u09AF\u09BE\u09AA \u0987\u09A8\u09B8\u09CD\u099F\u09B2\u09C7\u09B0 \u0985\u09A8\u09C1\u09AE\u09A4\u09BF \u09A6\u09BE\u0993, \u09A4\u09BE\u09B0\u09AA\u09B0 \u0986\u09AC\u09BE\u09B0 \u0986\u09AA\u09A1\u09C7\u099F \u099A\u09BE\u09AA\u09CB\u0964 ") : T("That did not work: ", "\u09B9\u09B2\u09CB \u09A8\u09BE: ") + u.problem + " " : "") + (L === "bn" ? u.bn : u.en), u.getting ? null : btn(T("Update", "\u0986\u09AA\u09A1\u09C7\u099F"), () => phone("update.get").then(re), "p")));
+        st.append(row("Heer " + u.version, u.getting ? T("Downloading ", "\u09A8\u09BE\u09AE\u099B\u09C7 ") + (u.size ? Math.round(u.done / u.size * 100) + "%" : "") : (u.problem ? u.problem === "allow" ? T("Allow Heer to install apps, then press Update again. ", "Heer-\u0995\u09C7 \u0985\u09CD\u09AF\u09BE\u09AA \u0987\u09A8\u09B8\u09CD\u099F\u09B2\u09C7\u09B0 \u0985\u09A8\u09C1\u09AE\u09A4\u09BF \u09A6\u09BE\u0993, \u09A4\u09BE\u09B0\u09AA\u09B0 \u0986\u09AC\u09BE\u09B0 \u0986\u09AA\u09A1\u09C7\u099F \u099A\u09BE\u09AA\u09CB\u0964 ") : T("That did not work: ", "\u09B9\u09B2\u09CB \u09A8\u09BE: ") + u.problem + " " : "") + (L2 === "bn" ? u.bn : u.en), u.getting ? null : btn(T("Update", "\u0986\u09AA\u09A1\u09C7\u099F"), () => phone("update.get").then(re), "p")));
         if (u.getting) setTimeout(() => {
           if (cur === "settings" && !$("sheet").hidden) sheet("settings");
         }, 1200);
       }
       head(T("Talking", "\u0995\u09A5\u09BE \u09AC\u09B2\u09BE"));
       st.append(btn(T("Language: English", "\u09AD\u09BE\u09B7\u09BE: \u09AC\u09BE\u0982\u09B2\u09BE"), async () => {
-        L = L === "bn" ? "en" : "bn";
-        await setPref("lang", L);
+        L2 = L2 === "bn" ? "en" : "bn";
+        await setPref("lang", L2);
         words();
         refreshDial();
         if (!(await messages()).length) fill();
@@ -1982,11 +2025,11 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
       if (w.on && !p.battery) st.append(row(T("Keep listening", "\u09B8\u09AC\u09B8\u09AE\u09AF\u09BC \u09B6\u09CB\u09A8\u09BE"), T('Some phones stop her to save battery. Find Heer in the list and choose "Not optimised" or "Unrestricted".', '\u0995\u09BF\u099B\u09C1 \u09AB\u09CB\u09A8 \u099A\u09BE\u09B0\u09CD\u099C \u09AC\u09BE\u0981\u099A\u09BE\u09A4\u09C7 \u0993\u0995\u09C7 \u09A5\u09BE\u09AE\u09BF\u09AF\u09BC\u09C7 \u09A6\u09C7\u09AF\u09BC\u0964 \u09A4\u09BE\u09B2\u09BF\u0995\u09BE\u09AF\u09BC Heer \u0996\u09C1\u0981\u099C\u09C7 "Unrestricted" \u09AC\u09BE\u099B\u09CB\u0964'), btn(T("Open", "\u0996\u09CB\u09B2\u09CB"), () => phone("battery.allow"))));
       for (const [k, n] of [["bn", T("Private hearing: Bangla", "\u09AA\u09CD\u09B0\u09BE\u0987\u09AD\u09C7\u099F \u09B6\u09CB\u09A8\u09BE: \u09AC\u09BE\u0982\u09B2\u09BE")], ["en", T("Private hearing: English", "\u09AA\u09CD\u09B0\u09BE\u0987\u09AD\u09C7\u099F \u09B6\u09CB\u09A8\u09BE: \u0987\u0982\u09B0\u09C7\u099C\u09BF")]]) {
         const e = h[k];
-        st.append(row(n, e.ready ? T("On this phone. Your voice never leaves it.", "\u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u0987 \u0986\u099B\u09C7\u0964 \u09A4\u09CB\u09AE\u09BE\u09B0 \u0995\u09A3\u09CD\u09A0 \u09AC\u09BE\u0987\u09B0\u09C7 \u09AF\u09BE\u09AF\u09BC \u09A8\u09BE\u0964") : e.getting ? T("Downloading ", "\u09A8\u09BE\u09AE\u099B\u09C7 ") + Math.round((e.done || 0) / e.size * 100) + "%" : (e.failed ? T("The download failed. ", "\u09A8\u09BE\u09AE\u09C7\u09A8\u09BF\u0964 ") : "") + T("Without it, the speech service of your phone listens, often Google.", "\u09A8\u09BE \u09A8\u09BE\u09AE\u09BE\u09B2\u09C7 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09A8\u09BF\u099C\u09C7\u09B0 \u09B8\u09BE\u09B0\u09CD\u09AD\u09BF\u09B8 \u09B6\u09CB\u09A8\u09C7, \u09B8\u09BE\u09A7\u09BE\u09B0\u09A3\u09A4 Google\u0964"), e.getting ? null : btn(e.ready ? T("Remove", "\u09AE\u09C1\u099B\u09CB") : T("Get ", "\u09A8\u09BE\u09AE\u09BE\u0993 ") + mb(e.size), () => phone(e.ready ? "ear.drop" : "ear.get", { lang: k }).then(re))));
+        st.append(row(n, e.ready ? T("On this phone. Your voice never leaves it.", "\u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u0987 \u0986\u099B\u09C7\u0964 \u09A4\u09CB\u09AE\u09BE\u09B0 \u0995\u09A3\u09CD\u09A0 \u09AC\u09BE\u0987\u09B0\u09C7 \u09AF\u09BE\u09AF\u09BC \u09A8\u09BE\u0964") : e.getting ? T("Downloading ", "\u09A8\u09BE\u09AE\u099B\u09C7 ") + Math.round((e.done || 0) / e.size * 100) + "%" : (e.failed ? T("The download failed. ", "\u09A8\u09BE\u09AE\u09C7\u09A8\u09BF\u0964 ") : "") + T("One download, then she hears you without internet.", "\u098F\u0995\u09AC\u09BE\u09B0 \u09A8\u09BE\u09AE\u09BE\u09B2\u09C7 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u099B\u09BE\u09A1\u09BC\u09BE\u0987 \u09B6\u09C1\u09A8\u09A4\u09C7 \u09AA\u09BE\u09B0\u09C7\u0964"), e.getting ? null : btn(e.ready ? T("Remove", "\u09AE\u09C1\u099B\u09CB") : T("Get ", "\u09A8\u09BE\u09AE\u09BE\u0993 ") + mb(e.size), () => phone(e.ready ? "ear.drop" : "ear.get", { lang: k }).then(re))));
       }
       head(T("Her brain", "\u0993\u09B0 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8"));
       const on2 = mode() === "phone";
-      st.append(row(T("On this phone", "\u098F\u0987 \u09AB\u09CB\u09A8\u09C7"), !b.fits && !b.ready ? T(`This phone has ${i.ram} GB memory. The offline brain needs 6 GB or more. Use Google Gemini below: it is light for the phone, also in Bangla.`, `\u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09AE\u09C7\u09AE\u09CB\u09B0\u09BF ${i.ram} \u099C\u09BF\u09AC\u09BF\u0964 \u0985\u09AB\u09B2\u09BE\u0987\u09A8 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF \u0985\u09A8\u09CD\u09A4\u09A4 \u09EC \u099C\u09BF\u09AC\u09BF \u09B2\u09BE\u0997\u09C7\u0964 \u09A8\u09BF\u099A\u09C7\u09B0 Google Gemini \u09AC\u09CD\u09AF\u09AC\u09B9\u09BE\u09B0 \u0995\u09B0\u09CB, \u09AB\u09CB\u09A8\u09C7 \u099A\u09BE\u09AA \u09AA\u09A1\u09BC\u09C7 \u09A8\u09BE, \u09AC\u09BE\u0982\u09B2\u09BE\u0993 \u09AD\u09BE\u09B2\u09CB \u09AA\u09BE\u09B0\u09C7\u0964`) : b.ready ? T("Ready. Works without internet, nothing leaves the phone.", "\u09A4\u09C8\u09B0\u09BF\u0964 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u099B\u09BE\u09A1\u09BC\u09BE\u0987 \u099A\u09B2\u09C7, \u0995\u09BF\u099B\u09C1 \u09AC\u09BE\u0987\u09B0\u09C7 \u09AF\u09BE\u09AF\u09BC \u09A8\u09BE\u0964") + (b.loaded ? " " + (b.gpu ? T("Runs on the graphics chip.", "\u0997\u09CD\u09B0\u09BE\u09AB\u09BF\u0995\u09CD\u09B8 \u099A\u09BF\u09AA\u09C7 \u099A\u09B2\u099B\u09C7\u0964") : T("Runs on the processor.", "\u09AA\u09CD\u09B0\u09B8\u09C7\u09B8\u09B0\u09C7 \u099A\u09B2\u099B\u09C7\u0964")) : "") + (b.first ? T(` Last answer began after ${(b.first / 1e3).toFixed(1)} s.`, ` \u09B6\u09C7\u09B7 \u0989\u09A4\u09CD\u09A4\u09B0 \u09B6\u09C1\u09B0\u09C1 \u09B9\u09A4\u09C7 ${(b.first / 1e3).toFixed(1)} \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1 \u09B2\u09C7\u0997\u09C7\u099B\u09C7\u0964`) : "") : b.getting ? (b.waiting ? T("Waiting for internet. ", "\u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F\u09C7\u09B0 \u0985\u09AA\u09C7\u0995\u09CD\u09B7\u09BE\u09AF\u09BC\u0964 ") : "") + `${gb(b.done || 0)} / ${gb(b.size)}` : (b.failed ? T("The download failed. ", "\u09A8\u09BE\u09AE\u09C7\u09A8\u09BF\u0964 ") : "") + T("One download of ", "\u098F\u0995\u09AC\u09BE\u09B0 \u09A8\u09BE\u09AE\u09BE\u09A4\u09C7 \u09B9\u09AC\u09C7: ") + gb(b.size) + T(". Use Wi-Fi.", "\u0964 Wi-Fi \u09AC\u09CD\u09AF\u09AC\u09B9\u09BE\u09B0 \u0995\u09B0\u09CB\u0964"), b.ready ? btn(on2 ? T("In use", "\u099A\u09B2\u099B\u09C7") : T("Use", "\u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09CB"), async () => {
+      st.append(row(T("On this phone", "\u098F\u0987 \u09AB\u09CB\u09A8\u09C7"), !b.fits && !b.ready ? T(`This phone has ${i.ram} GB memory. The offline brain needs a 64-bit phone with 3 GB or more.`, `\u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09AE\u09C7\u09AE\u09CB\u09B0\u09BF ${i.ram} \u099C\u09BF\u09AC\u09BF\u0964 \u0985\u09AB\u09B2\u09BE\u0987\u09A8 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8\u09C7\u09B0 \u099C\u09A8\u09CD\u09AF \u09EC\u09EA-\u09AC\u09BF\u099F \u09AB\u09CB\u09A8 \u0986\u09B0 \u0985\u09A8\u09CD\u09A4\u09A4 \u09E9 \u099C\u09BF\u09AC\u09BF \u09B2\u09BE\u0997\u09C7\u0964`) : b.ready ? T("Ready. Works without internet, nothing leaves the phone.", "\u09A4\u09C8\u09B0\u09BF\u0964 \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u099B\u09BE\u09A1\u09BC\u09BE\u0987 \u099A\u09B2\u09C7, \u0995\u09BF\u099B\u09C1 \u09AC\u09BE\u0987\u09B0\u09C7 \u09AF\u09BE\u09AF\u09BC \u09A8\u09BE\u0964") + (b.loaded ? " " + (b.gpu ? T("Runs on the graphics chip.", "\u0997\u09CD\u09B0\u09BE\u09AB\u09BF\u0995\u09CD\u09B8 \u099A\u09BF\u09AA\u09C7 \u099A\u09B2\u099B\u09C7\u0964") : T("Runs on the processor.", "\u09AA\u09CD\u09B0\u09B8\u09C7\u09B8\u09B0\u09C7 \u099A\u09B2\u099B\u09C7\u0964")) : "") + (b.first ? T(` Last answer began after ${(b.first / 1e3).toFixed(1)} s.`, ` \u09B6\u09C7\u09B7 \u0989\u09A4\u09CD\u09A4\u09B0 \u09B6\u09C1\u09B0\u09C1 \u09B9\u09A4\u09C7 ${(b.first / 1e3).toFixed(1)} \u09B8\u09C7\u0995\u09C7\u09A8\u09CD\u09A1 \u09B2\u09C7\u0997\u09C7\u099B\u09C7\u0964`) : "") : b.getting ? (b.waiting ? T("Waiting for internet. ", "\u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F\u09C7\u09B0 \u0985\u09AA\u09C7\u0995\u09CD\u09B7\u09BE\u09AF\u09BC\u0964 ") : "") + `${gb(b.done || 0)} / ${gb(b.size)}` : (b.failed ? T("The download failed. ", "\u09A8\u09BE\u09AE\u09C7\u09A8\u09BF\u0964 ") : "") + T("One download of ", "\u098F\u0995\u09AC\u09BE\u09B0 \u09A8\u09BE\u09AE\u09BE\u09A4\u09C7 \u09B9\u09AC\u09C7: ") + gb(b.size) + T(". Use Wi-Fi.", "\u0964 Wi-Fi \u09AC\u09CD\u09AF\u09AC\u09B9\u09BE\u09B0 \u0995\u09B0\u09CB\u0964") + (i.ram < 5.4 ? T(" On this phone she answers short and a little slower.", " \u098F\u0987 \u09AB\u09CB\u09A8\u09C7 \u0993 \u099B\u09CB\u099F \u0995\u09B0\u09C7 \u0986\u09B0 \u098F\u0995\u099F\u09C1 \u09A7\u09C0\u09B0\u09C7 \u0989\u09A4\u09CD\u09A4\u09B0 \u09A6\u09C7\u09AC\u09C7\u0964") : ""), b.ready ? btn(on2 ? T("In use", "\u099A\u09B2\u099B\u09C7") : T("Use", "\u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09CB"), async () => {
         await setPref("brain", "phone");
         refreshDial();
         re();
@@ -2003,15 +2046,21 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
           if (cur === "settings" && !$("sheet").hidden) sheet("settings");
         }, 2500);
       }
+      head(T("Online, only if you want", "\u0985\u09A8\u09B2\u09BE\u0987\u09A8, \u09B6\u09C1\u09A7\u09C1 \u09A4\u09C1\u09AE\u09BF \u099A\u09BE\u0987\u09B2\u09C7"));
+      const web = net();
+      st.append(row(T("Go online without asking", "\u09A8\u09BE \u099C\u09BF\u099C\u09CD\u099E\u09C7\u09B8 \u0995\u09B0\u09C7 \u0985\u09A8\u09B2\u09BE\u0987\u09A8\u09C7 \u09AF\u09BE\u0993\u09AF\u09BC\u09BE"), T("Off: she stays offline and asks you before each search or weather check. On: search words go to DuckDuckGo, Wikipedia and YouTube, places to open-meteo.com.", "\u09AC\u09A8\u09CD\u09A7: \u0993 \u0985\u09AB\u09B2\u09BE\u0987\u09A8\u09C7 \u09A5\u09BE\u0995\u09C7, \u09B8\u09BE\u09B0\u09CD\u099A \u09AC\u09BE \u0986\u09AC\u09B9\u09BE\u0993\u09AF\u09BC\u09BE\u09B0 \u0986\u0997\u09C7 \u09AA\u09CD\u09B0\u09A4\u09BF\u09AC\u09BE\u09B0 \u099C\u09BF\u099C\u09CD\u099E\u09C7\u09B8 \u0995\u09B0\u09C7\u0964 \u099A\u09BE\u09B2\u09C1: \u09B8\u09BE\u09B0\u09CD\u099A\u09C7\u09B0 \u0995\u09A5\u09BE DuckDuckGo, Wikipedia, YouTube-\u098F \u0986\u09B0 \u099C\u09BE\u09AF\u09BC\u0997\u09BE\u09B0 \u09A8\u09BE\u09AE open-meteo.com-\u098F \u09AF\u09BE\u09AF\u09BC\u0964"), btn(web ? T("On", "\u099A\u09BE\u09B2\u09C1") : T("Off", "\u09AC\u09A8\u09CD\u09A7"), async () => {
+        await setPref("web", web ? "off" : "on");
+        re();
+      }, web ? "on" : "")));
+      const hn = pref("hearnet") === "1";
+      st.append(row(T("Speech service of the phone", "\u09AB\u09CB\u09A8\u09C7\u09B0 \u0995\u09A5\u09BE \u09B6\u09CB\u09A8\u09BE\u09B0 \u09B8\u09BE\u09B0\u09CD\u09AD\u09BF\u09B8"), T("Your voice may go to Google. Leave it off and use private hearing above.", "\u09A4\u09CB\u09AE\u09BE\u09B0 \u0995\u09A3\u09CD\u09A0 Google-\u098F\u09B0 \u0995\u09BE\u099B\u09C7 \u09AF\u09C7\u09A4\u09C7 \u09AA\u09BE\u09B0\u09C7\u0964 \u09AC\u09A8\u09CD\u09A7 \u09B0\u09C7\u0996\u09C7 \u0989\u09AA\u09B0\u09C7\u09B0 \u09AA\u09CD\u09B0\u09BE\u0987\u09AD\u09C7\u099F \u09B6\u09CB\u09A8\u09BE \u09AC\u09CD\u09AF\u09AC\u09B9\u09BE\u09B0 \u0995\u09B0\u09CB\u0964"), btn(hn ? T("On", "\u099A\u09BE\u09B2\u09C1") : T("Off", "\u09AC\u09A8\u09CD\u09A7"), async () => {
+        await setPref("hearnet", hn ? "" : "1");
+        re();
+      }, hn ? "on" : "")));
       for (const [k, c] of Object.entries(CLOUD)) {
         const has = await phone("secret.has", { k });
         st.append(row(c.name, mode() === k ? T("In use. Your messages go to this company.", "\u099A\u09B2\u099B\u09C7\u0964 \u09AE\u09C7\u09B8\u09C7\u099C \u098F\u0987 \u0995\u09CB\u09AE\u09CD\u09AA\u09BE\u09A8\u09BF\u09B0 \u0995\u09BE\u099B\u09C7 \u09AF\u09BE\u09AF\u09BC\u0964") : T("Online, with your own key. Smarter, but your messages go to this company.", "\u0985\u09A8\u09B2\u09BE\u0987\u09A8, \u09A8\u09BF\u099C\u09C7\u09B0 key \u09A6\u09BF\u09AF\u09BC\u09C7\u0964 \u09AC\u09C7\u09B6\u09BF \u09AC\u09C1\u09A6\u09CD\u09A7\u09BF\u09AE\u09BE\u09A8, \u09A4\u09AC\u09C7 \u09AE\u09C7\u09B8\u09C7\u099C \u0993\u0987 \u0995\u09CB\u09AE\u09CD\u09AA\u09BE\u09A8\u09BF\u09B0 \u0995\u09BE\u099B\u09C7 \u09AF\u09BE\u09AF\u09BC\u0964"), btn(mode() === k ? T("In use", "\u099A\u09B2\u099B\u09C7") : has ? T("Use", "\u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09CB") : T("Set up", "\u09B8\u09C7\u099F \u0995\u09B0\u09CB"), () => cloud(k, c, has), mode() === k ? "on" : "")));
       }
-      const web = pref("web", "on") === "on";
-      st.append(row(T("Look things up on the web", "\u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F\u09C7 \u0996\u09CB\u0981\u099C\u09BE"), T("Searches go to DuckDuckGo and the pages she reads.", "\u0996\u09CB\u0981\u099C\u09BE \u09AF\u09BE\u09AF\u09BC DuckDuckGo \u0986\u09B0 \u09AF\u09C7 \u09AA\u09C7\u099C \u09AA\u09A1\u09BC\u09C7 \u09B8\u09C7\u0996\u09BE\u09A8\u09C7\u0964"), btn(web ? T("On", "\u099A\u09BE\u09B2\u09C1") : T("Off", "\u09AC\u09A8\u09CD\u09A7"), async () => {
-        await setPref("web", web ? "off" : "on");
-        re();
-      }, web ? "on" : "")));
       const mem = await memory();
       head(T("What she remembers", "\u09AF\u09BE \u09AE\u09A8\u09C7 \u09B0\u09C7\u0996\u09C7\u099B\u09C7"));
       if (!mem.length) st.append(el("p", "note", T("Nothing yet.", "\u098F\u0996\u09A8\u09CB \u0995\u09BF\u099B\u09C1 \u09A8\u09BE\u0964")));
@@ -2130,9 +2179,9 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     $("og").textContent = step === 0 ? T("Start", "\u09B6\u09C1\u09B0\u09C1 \u0995\u09B0\u09BF") : step === (first ? 5 : 4) ? T("Finish", "\u09B6\u09C7\u09B7") : T("Next", "\u09AA\u09B0\u09C7\u09B0\u099F\u09BE");
     const h = (a, b) => {
       $("ot").textContent = T(a, b);
-    }, note = (a, b) => c.append(el("p", "note", T(a, b))), pick = (k, L2, one3) => {
+    }, note = (a, b) => c.append(el("p", "note", T(a, b))), pick = (k, L22, one3) => {
       const p = el("div", "pick" + (one3 ? " one" : ""));
-      for (const [v, t, s] of L2) {
+      for (const [v, t, s] of L22) {
         const b = el("button", "", t);
         if (s) b.append(el("small", "", s));
         b.setAttribute("aria-pressed", ans[k] === v);
@@ -2148,7 +2197,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     if (step === 0) {
       h("Hi, I'm Heer.", "\u09B9\u09BE\u0987, \u0986\u09AE\u09BF \u09B9\u09C0\u09B0\u0964");
       c.append(el("p", "", T("I'm your own assistant, and I live in this phone. Before we start I have 4 short questions, so I can help you better.", "\u0986\u09AE\u09BF \u09A4\u09CB\u09AE\u09BE\u09B0 \u09A8\u09BF\u099C\u09C7\u09B0 \u09B8\u09B9\u0995\u09BE\u09B0\u09C0, \u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u0987 \u09A5\u09BE\u0995\u09BF\u0964 \u09B6\u09C1\u09B0\u09C1 \u0995\u09B0\u09BE\u09B0 \u0986\u0997\u09C7 \u09EA\u099F\u09BE \u099B\u09CB\u099F \u09AA\u09CD\u09B0\u09B6\u09CD\u09A8 \u0995\u09B0\u09BF, \u09A4\u09BE\u09B9\u09B2\u09C7 \u09A4\u09CB\u09AE\u09BE\u0995\u09C7 \u09AD\u09BE\u09B2\u09CB\u09AD\u09BE\u09AC\u09C7 \u09B8\u09BE\u09B9\u09BE\u09AF\u09CD\u09AF \u0995\u09B0\u09A4\u09C7 \u09AA\u09BE\u09B0\u09AC\u0964")));
-      note("Your answers stay on this phone.", "\u09A4\u09CB\u09AE\u09BE\u09B0 \u0989\u09A4\u09CD\u09A4\u09B0 \u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u0987 \u09A5\u09BE\u0995\u09AC\u09C7\u0964");
+      note("Your answers stay on this phone. I go online only when you say yes.", "\u09A4\u09CB\u09AE\u09BE\u09B0 \u0989\u09A4\u09CD\u09A4\u09B0 \u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u0987 \u09A5\u09BE\u0995\u09AC\u09C7\u0964 \u09A4\u09C1\u09AE\u09BF \u09B9\u09CD\u09AF\u09BE\u0981 \u09A8\u09BE \u09AC\u09B2\u09B2\u09C7 \u0986\u09AE\u09BF \u0985\u09A8\u09B2\u09BE\u0987\u09A8\u09C7 \u09AF\u09BE\u0987 \u09A8\u09BE\u0964");
     }
     if (step === 1) {
       h("What is your gender?", "\u09A4\u09CB\u09AE\u09BE\u09B0 \u09B2\u09BF\u0999\u09CD\u0997 \u0995\u09C0?");
@@ -2164,6 +2213,12 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
       i.enterKeyHint = "done";
       const go = async () => {
         if (!i.value.trim()) return;
+        const off = city(i.value);
+        if (!off && !i.sure) {
+          i.sure = true;
+          m.textContent = T("I do not know this place offline. Press Done again to look it up on open-meteo.com.", "\u098F\u0987 \u099C\u09BE\u09AF\u09BC\u0997\u09BE\u099F\u09BE \u0985\u09AB\u09B2\u09BE\u0987\u09A8\u09C7 \u099A\u09BF\u09A8\u09BF \u09A8\u09BE\u0964 open-meteo.com-\u098F \u0996\u09C1\u0981\u099C\u09A4\u09C7 \u0986\u09AC\u09BE\u09B0 Done \u099A\u09BE\u09AA\u09CB\u0964");
+          return;
+        }
         m.textContent = "...";
         try {
           const p = await place(i.value.trim());
@@ -2172,12 +2227,23 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
           await setPref("city", p.name);
           ans.city = p.name;
           i.value = "";
-          m.textContent = T("Now: ", "\u098F\u0996\u09A8: ") + p.name + ", " + p.country;
+          m.textContent = T("Now: ", "\u098F\u0996\u09A8: ") + p.name + (p.country ? ", " + p.country : "");
         } catch (e) {
           m.textContent = navigator.onLine ? e.message : T("No internet. You can set it later.", "\u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u09A8\u09C7\u0987\u0964 \u09AA\u09B0\u09C7 \u09A0\u09BF\u0995 \u0995\u09B0\u09BE \u09AF\u09BE\u09AC\u09C7\u0964");
         }
       };
-      i.onchange = go;
+      i.oninput = () => {
+        i.sure = false;
+      };
+      i.onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          go();
+        }
+      };
+      i.onblur = () => {
+        if (city(i.value)) go();
+      };
       c.append(i, m);
     }
     if (step === 3) {
@@ -2208,7 +2274,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     }
     if (step === 5) {
       h("Two last things", "\u09B6\u09C7\u09B7 \u09A6\u09C1\u099F\u09CB \u099C\u09BF\u09A8\u09BF\u09B8");
-      const w = await phone("wake.state"), b = await phone("brain.state"), h2 = await phone("hear.can"), P2 = L === "bn" ? "bn" : "en", e = h2[P2];
+      const w = await phone("wake.state"), b = await phone("brain.state"), h2 = await phone("hear.can"), P2 = L2 === "bn" ? "bn" : "en", e = h2[P2];
       c.append(row(T('Answer when I say "Hey Heer"', '"\u09B9\u09C7\u0987 \u09B9\u09C0\u09B0" \u09AC\u09B2\u09B2\u09C7 \u09B8\u09BE\u09A1\u09BC\u09BE \u09A6\u09BE\u0993'), T("Also when the app is closed.", "\u0985\u09CD\u09AF\u09BE\u09AA \u09AC\u09A8\u09CD\u09A7 \u09A5\u09BE\u0995\u09B2\u09C7\u0993\u0964"), btn(w.on ? T("On", "\u099A\u09BE\u09B2\u09C1") : T("Turn on", "\u099A\u09BE\u09B2\u09C1 \u0995\u09B0\u09CB"), async () => {
         const p = await phone("ask", { p: ["mic", "note"] });
         if (p.mic) {
@@ -2217,12 +2283,12 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
           if (!w.on && !p.over) await phone("over.allow");
         }
         page();
-      }, w.on ? "on" : "p")), row(T("Offline brain, 2.5 GB", "\u0985\u09AB\u09B2\u09BE\u0987\u09A8 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8, \u09E8.\u09EB \u099C\u09BF\u09AC\u09BF"), b.fits ? T("To chat and think without internet. Use Wi-Fi.", "\u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u099B\u09BE\u09A1\u09BC\u09BE \u0995\u09A5\u09BE \u0986\u09B0 \u099A\u09BF\u09A8\u09CD\u09A4\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF\u0964 Wi-Fi \u09AC\u09CD\u09AF\u09AC\u09B9\u09BE\u09B0 \u0995\u09B0\u09CB\u0964") : T("This phone has too little memory for it. After this, set up Google Gemini in Settings: it is light for the phone. Orders, sums and simple questions work without it.", "\u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09AE\u09C7\u09AE\u09CB\u09B0\u09BF \u0995\u09AE\u0964 \u09AA\u09B0\u09C7 Settings \u09A5\u09C7\u0995\u09C7 Google Gemini \u099A\u09BE\u09B2\u09C1 \u0995\u09CB\u09B0\u09CB, \u09AB\u09CB\u09A8\u09C7 \u099A\u09BE\u09AA \u09AA\u09A1\u09BC\u09C7 \u09A8\u09BE\u0964 \u0995\u09BE\u099C\u09C7\u09B0 \u0995\u09A5\u09BE, \u09B9\u09BF\u09B8\u09BE\u09AC \u0986\u09B0 \u09B8\u09B9\u099C \u09AA\u09CD\u09B0\u09B6\u09CD\u09A8 \u098F\u099F\u09BE \u099B\u09BE\u09A1\u09BC\u09BE\u0987 \u099A\u09B2\u09AC\u09C7\u0964"), !b.fits ? null : b.ready || b.getting ? el("span", "note", b.ready ? T("Ready", "\u09A4\u09C8\u09B0\u09BF") : T("Downloading", "\u09A8\u09BE\u09AE\u099B\u09C7")) : btn(T("Get", "\u09A8\u09BE\u09AE\u09BE\u0993"), () => phone("brain.get").then(page).catch((x) => toast(x.message)), "p")), row(T("Private hearing, ", "\u09AA\u09CD\u09B0\u09BE\u0987\u09AD\u09C7\u099F \u09B6\u09CB\u09A8\u09BE, ") + Math.round(e.size / 1e6) + " MB", T("Your voice becomes text on this phone. Without it, the speech service of your phone does it, often Google.", "\u09A4\u09CB\u09AE\u09BE\u09B0 \u0995\u09A5\u09BE \u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u0987 \u09B2\u09C7\u0996\u09BE \u09B9\u09AF\u09BC\u0964 \u09A8\u09BE \u09A8\u09BE\u09AE\u09BE\u09B2\u09C7 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09B8\u09BE\u09B0\u09CD\u09AD\u09BF\u09B8, \u09B8\u09BE\u09A7\u09BE\u09B0\u09A3\u09A4 Google, \u09B8\u09C7\u099F\u09BE \u0995\u09B0\u09C7\u0964"), e.ready || e.getting ? el("span", "note", e.ready ? T("Ready", "\u09A4\u09C8\u09B0\u09BF") : T("Downloading", "\u09A8\u09BE\u09AE\u099B\u09C7")) : btn(T("Get", "\u09A8\u09BE\u09AE\u09BE\u0993"), () => phone("ear.get", { lang: P2 }).then(page))));
+      }, w.on ? "on" : "p")), row(T("Offline brain, 2.5 GB", "\u0985\u09AB\u09B2\u09BE\u0987\u09A8 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8, \u09E8.\u09EB \u099C\u09BF\u09AC\u09BF"), b.fits ? T("To chat and think without internet. Use Wi-Fi.", "\u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u099B\u09BE\u09A1\u09BC\u09BE \u0995\u09A5\u09BE \u0986\u09B0 \u099A\u09BF\u09A8\u09CD\u09A4\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF\u0964 Wi-Fi \u09AC\u09CD\u09AF\u09AC\u09B9\u09BE\u09B0 \u0995\u09B0\u09CB\u0964") : T("This phone has too little memory for it. Orders, sums and reminders work without it.", "\u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09AE\u09C7\u09AE\u09CB\u09B0\u09BF \u0995\u09AE\u0964 \u0995\u09BE\u099C\u09C7\u09B0 \u0995\u09A5\u09BE, \u09B9\u09BF\u09B8\u09BE\u09AC \u0986\u09B0 \u09B0\u09BF\u09AE\u09BE\u0987\u09A8\u09CD\u09A1\u09BE\u09B0 \u098F\u099F\u09BE \u099B\u09BE\u09A1\u09BC\u09BE\u0987 \u099A\u09B2\u09AC\u09C7\u0964"), !b.fits ? null : b.ready || b.getting ? el("span", "note", b.ready ? T("Ready", "\u09A4\u09C8\u09B0\u09BF") : T("Downloading", "\u09A8\u09BE\u09AE\u099B\u09C7")) : btn(T("Get", "\u09A8\u09BE\u09AE\u09BE\u0993"), () => phone("brain.get").then(page).catch((x) => toast(x.message)), "p")), row(T("Private hearing, ", "\u09AA\u09CD\u09B0\u09BE\u0987\u09AD\u09C7\u099F \u09B6\u09CB\u09A8\u09BE, ") + Math.round(e.size / 1e6) + " MB", T("Your voice becomes text on this phone, without internet.", "\u09A4\u09CB\u09AE\u09BE\u09B0 \u0995\u09A5\u09BE \u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u0987 \u09B2\u09C7\u0996\u09BE \u09B9\u09AF\u09BC, \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u099B\u09BE\u09A1\u09BC\u09BE\u0964"), e.ready || e.getting ? el("span", "note", e.ready ? T("Ready", "\u09A4\u09C8\u09B0\u09BF") : T("Downloading", "\u09A8\u09BE\u09AE\u099B\u09C7")) : btn(T("Get", "\u09A8\u09BE\u09AE\u09BE\u0993"), () => phone("ear.get", { lang: P2 }).then(page))));
     }
   }
   $("ol").onclick = async () => {
-    L = L === "bn" ? "en" : "bn";
-    await setPref("lang", L);
+    L2 = L2 === "bn" ? "en" : "bn";
+    await setPref("lang", L2);
     words();
     page();
   };
@@ -2316,7 +2382,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
     document.body.classList.toggle("lite", !!info.lite);
     phone("update.state").then((u) => phone("update.auto", { on: u.auto })).catch(() => {
     });
-    L = pref("lang") || (/^bn/i.test(navigator.language) ? "bn" : "en");
+    L2 = pref("lang") || (/^bn/i.test(navigator.language) ? "bn" : "en");
     sound.on = pref("tick", "on") === "on";
     words();
     D = dial($("dial"), sheet);
