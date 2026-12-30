@@ -122,3 +122,9 @@ test('reminders are understood at once, in English and Bangla', async () => {
   assert.equal(r('remind me every day at 7 am to walk'), null);
   assert.equal(r('what is a reminder?'), null);
 });
+test('only a newer release from the right place counts as an update', async () => {
+  const src = fs.readFileSync('update.cjs', 'utf8'), m = { exports: {} }; new Function('require', 'exports', 'module', src)(n => n === 'electron' ? { app: {}, shell: {} } : n === 'fs' ? fs : path, m.exports, m); const { newer, read } = m.exports;
+  assert.ok(newer('1.10.0', '1.9.2')); assert.ok(!newer('1.2.0', '1.2.0')); assert.ok(!newer('1.1.9', '1.2.0'));
+  const good = { tag_name: 'v1.3.0', html_url: 'https://github.com/md-Amirhamja/Heer/releases/tag/v1.3.0' }; assert.equal(read(good).version, '1.3.0');
+  assert.equal(read({ ...good, html_url: 'https://example.com/x' }), null); assert.equal(read({ ...good, prerelease: true }), null); assert.equal(read({ ...good, tag_name: 'v1.3.0;rm' }), null);
+});

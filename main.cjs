@@ -1,7 +1,7 @@
 // The Heer window. Works the same on Windows, macOS and Linux.
 const { app, BrowserWindow, Tray, Menu, ipcMain, systemPreferences, session, shell, nativeImage } = require('electron');
 const { fork, spawn } = require('child_process');
-const pet = require('./pet.cjs');
+const pet = require('./pet.cjs'), update = require('./update.cjs');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
 app.setName('Heer');
 if (!process.env.HEER_HOME) { // personal data: a chosen folder, else the normal place for app data
@@ -28,10 +28,11 @@ async function start() {
   for (let i = 0; i < 80 && (await get(`http://127.0.0.1:${PORT}/who`))?.app !== 'heer'; i++) await wait(250);
   const icon = nativeImage.createFromPath(path.join(__dirname, 'public', 'tray.png'));
   tray = new Tray(icon); tray.setToolTip('Heer');
-  const menu = () => Menu.buildFromTemplate([{ label: 'Open Heer', click: openWin }, { label: 'Desktop cat', type: 'checkbox', checked: pet.isOn(), click: i => pet.set(i.checked) }, { label: 'Start at login', type: 'checkbox', checked: login(), click: i => login(i.checked) }, { type: 'separator' }, { label: 'Quit Heer', click: () => app.quit() }]);
+  const menu = () => Menu.buildFromTemplate([...(update.found() ? [{ label: `Get Heer ${update.found().version}`, click: update.get }] : []), { label: 'Open Heer', click: openWin }, { label: 'Desktop cat', type: 'checkbox', checked: pet.isOn(), click: i => pet.set(i.checked) }, { label: 'Start at login', type: 'checkbox', checked: login(), click: i => login(i.checked) }, { label: 'Tell me about new versions', type: 'checkbox', checked: update.auto(), click: i => update.auto(i.checked) }, { type: 'separator' }, { label: 'Quit Heer', click: () => app.quit() }]);
   tray.on('click', openWin); tray.setContextMenu(menu());
   const old = path.join(os.homedir(), 'Library/LaunchAgents/local.lifeos.plist'); if (mac && fs.existsSync(old)) { fs.rmSync(old, { force: true }); login(true); tray.setContextMenu(menu()); }
   pet.start(openWin, on => { tray.setContextMenu(menu()); if (win) win.webContents.send('pet-on', on); }); tray.setContextMenu(menu());
+  update.start(() => { tray.setContextMenu(menu()); if (win) win.webContents.send('new-version', update.found().version); }); tray.setContextMenu(menu());
   openWin();
 }
 function login(on) {
@@ -72,5 +73,6 @@ ipcMain.handle('allow', async (e, what) => {
   const page = { 'mic-settings': { darwin: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone', win32: 'ms-settings:privacy-microphone' }, files: { darwin: 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles' } }[what]?.[process.platform];
   if (page) await shell.openExternal(page).catch(() => {}); return !!page;
 });
+ipcMain.handle('new-version', (e, go) => { if (!ours(e)) return ''; if (go) update.get(); return update.found()?.version || ''; });
 ipcMain.on('show', () => win && win.show());
 ipcMain.on('token', e => { e.returnValue = e.senderFrame && new URL(e.senderFrame.url).origin === `http://localhost:${PORT}` ? process.env.HEER_TOKEN || '' : ''; });

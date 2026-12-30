@@ -1,7 +1,7 @@
 # Installs Heer on the connected phone, runs the tests and takes pictures.
 set -u; cd "$(dirname "$0")/.."; P=com.amir.heer; mkdir -p shots
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk && adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || exit 1
-adb logcat -c; adb shell settings put global hide_error_dialogs 1; adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner | tee shots/tests.txt
+adb logcat -c; adb shell settings put global hide_error_dialogs 1; timeout 600 adb shell am instrument -w -r $P.test/androidx.test.runner.AndroidJUnitRunner | tee shots/tests.txt
 adb pull /sdcard/Android/data/$P/files/ shots/ >/dev/null 2>&1
 # "Hey Heer" service: does it start, listen and stay?
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am start -n $P/.MainActivity >/dev/null; sleep 20; adb exec-out screencap -p > shots/start.png
