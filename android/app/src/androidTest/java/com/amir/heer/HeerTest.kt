@@ -51,7 +51,11 @@ class HeerTest {
         val xy = IntArray(2); ins.runOnMainSync { a.web.getLocationOnScreen(xy) }; assertTrue("under the status bar: ${xy[1]}", xy[1] >= 40)
         val high = js("innerHeight").toFloat(); shell("settings put secure show_ime_with_hard_keyboard 1")
         val box = js("(()=>{const b=document.getElementById('q').getBoundingClientRect();return (b.left+b.width/2)+'x'+(b.top+b.height/2)})()").trim('"').split("x").map { it.toFloat() * a.resources.displayMetrics.density }
-        shell("input tap ${(xy[0] + box[0]).toInt()} ${(xy[1] + box[1]).toInt()}"); until("innerHeight<$high-150&&document.body.classList.contains('kb')"); Thread.sleep(600)
+        for (k in 0..5) { // on a slow virtual phone another app may have put a "not responding" box in front
+            shell("input tap ${(xy[0] + box[0]).toInt()} ${(xy[1] + box[1]).toInt()}"); Thread.sleep(3000); if (js("innerHeight<$high-150") == "true") break
+            shell("am force-stop com.google.android.apps.nexuslauncher"); shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS"); Thread.sleep(1500)
+        }
+        until("innerHeight<$high-150&&document.body.classList.contains('kb')"); Thread.sleep(600)
         assertEquals("true", js("document.getElementById('f').getBoundingClientRect().bottom<=innerHeight&&document.querySelector('header').getBoundingClientRect().top>=0")); shot("keyboard")
         shell("input keyevent 4"); until("innerHeight>=$high-5"); Thread.sleep(500)
         // A new version
