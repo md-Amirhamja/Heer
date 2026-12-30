@@ -348,7 +348,7 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
   const lang = bn ? 'bn' : 'en';
   const cutNote = !cut ? '' : `[The user cut in while you were talking. They heard only: "${cut}". Answer what they say now, and do not repeat the rest.]\n`;
   const keepEn = !bn && /[a-z]{2}/i.test(text) ? '\n(Answer in English, unless this message asks for another language.)' : '';
-  const style = voice ? TALK[lang] + keepEn : bn ? TYPED : keepEn;
+  const style = (HARD(text) ? '\n(This needs care. Before you answer, work it out in your thoughts step by step and check the result once more against every number and fact above. Then give the result.)' : '') + (voice ? TALK[lang] + keepEn : bn ? TYPED : keepEn);
   const net = isOnline ? (webOn() ? 'connected' : 'connected, but the user turned web tools off') : 'offline';
   const msgs = [{ role: 'system', content: system() }, ...hist.slice(0, -1), { role: 'user', content: status(net) + (remote ? '[The user is on another device, so tools that control the computer are off.]\n' : '') + cutNote + text + style }];
   // A separate Bangla writer can phrase the reply while the main model does the work.
@@ -401,6 +401,8 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
         if (acts.length && !checkedAll && ((!voice && MANY.test(text)) || /\b(I['’]ll|I will|let me|shortly)\b/i.test(r.content))) { checkedAll = true; kept = LATER.test(r.content) || /\b(I['’]ll|I will|let me|shortly)\b/i.test(r.content) ? '' : r.content; keptActs = acts.length; nudge(r.content, `so far only these tools were used: ${acts.map(a => a.name).join(', ')}. Compare that with every part of my last message. If any part is not done, call its tool now. If all is done, write only your answer to me, in your normal friendly way. Do not mention this check, the tools, or a list of steps. Do not promise to do something later.`); continue; }
       }
       if (kept.trim() && acts.length === keptActs) heldText = kept; // nothing was missing, so her first, natural answer stands
+      const sum = acts.length === 1 && acts[0].name === 'calculate' && / = (-?[\d.]+)$/.exec(acts[0].out.trim())?.[1], plain = heldText && heldText.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/(\d),(?=\d)/g, '$1');
+      if (sum && plain && /\d/.test(plain) && !plain.includes(String(+(+sum).toFixed(2)))) { const v = +(+sum).toFixed(2); heldText = bn ? `উত্তর: ${String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d])}।` : `The answer is ${v}.`; } // an offline brain sometimes copies a number wrongly
       if (heldText && !writer) onText(!acts.length && falseClaim(heldText) ? (bn ? 'এটা আমি এখনো করতে পারিনি। আরেকবার একটু অন্যভাবে বলো তো?' : "I haven't managed that yet. Can you say it another way?") : heldText);
       if (wants && !acts.length && !(kept.trim() && ASKS.test(text))) emit({ step: 'Nothing on your computer was changed or opened.', bad: true });
       break;
