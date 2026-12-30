@@ -989,6 +989,7 @@ show my photos -> OPEN gallery
 remember that my exam is on 5 May -> SAVE My exam is on 5 May
 my name is Sara -> SAVE My name is Sara
 I bought 4 books for 50 each and a pen for 20, how much from 500 is left? -> SUM 500-(4*50+20)
+I have 5 bags with 8 apples each and eat 6, how many are left? -> SUM 5*8-6
 I got 20 percent off and paid 160, what was the price? -> SUM 160/(1-0.20)
 do you like music? -> TALK
 what is a reminder? -> TALK
@@ -1329,7 +1330,14 @@ ${text.slice(0, 400)} ->` });
             if (seen2.has(k)) return false;
             seen2.add(k);
             return true;
-          }).filter((c) => c.name !== "calculate" || /[-+*/]/.test(c.args.expression));
+          }).filter((c) => {
+            if (c.name !== "calculate") return true;
+            try {
+              return /[-+*/]/.test(c.args.expression) && !(+calc(c.args.expression) < 0 && /left|remain|থাক|থাকে|thak/i.test(text));
+            } catch {
+              return false;
+            }
+          });
           mend(todo, text, now);
           const L3 = [];
           let found = "";

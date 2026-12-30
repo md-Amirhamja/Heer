@@ -192,6 +192,7 @@ show my photos -> OPEN gallery
 remember that my exam is on 5 May -> SAVE My exam is on 5 May
 my name is Sara -> SAVE My name is Sara
 I bought 4 books for 50 each and a pen for 20, how much from 500 is left? -> SUM 500-(4*50+20)
+I have 5 bags with 8 apples each and eat 6, how many are left? -> SUM 5*8-6
 I got 20 percent off and paid 160, what was the price? -> SUM 160/(1-0.20)
 do you like music? -> TALK
 what is a reminder? -> TALK
@@ -277,7 +278,7 @@ if (!info.brainFits) { out(bn ? 'এটা বোঝার জন্য ব্�
       const nums = (quick.digits(text).match(/\d+/g) || []).length, job = JOB.test(text) && !/\b(?:phone |mobile )?number of\b|\btranslate\b|নাম্বার কত|অনুবাদ|\b(?:write|explain)\b.*\b(?:code|function|poem|story|essay|email|letter)\b/i.test(text), count = nums > 1 && HARD(text) && !/\d:\d\d|machine|মেশিন|\bage\b|বয়স/i.test(quick.digits(text)) && (voice || !/more than|less than|together|twice|একসাথে|বেশি|দ্বিগুণ/i.test(text));
       if (job || count) {
         ui.step('think'); phone('brain.state').then(b => { if (!b.loaded && !me.off && !said) ui.step('wake'); }); const now = new Date(), line = await phone('brain.order', { prompt: LANE, text: `[Now: ${now.toLocaleDateString('en-GB', { weekday: 'long' })} ${day(now)}T${two(now.getHours())}:${two(now.getMinutes())}]\n${text.slice(0, 400)} ->` }); if (me.off) return finish();
-        const seen = new Set(), todo = orders(line).filter(c => { const k = JSON.stringify(c); if (seen.has(k)) return false; seen.add(k); return true; }).filter(c => c.name !== 'calculate' || /[-+*/]/.test(c.args.expression)); mend(todo, text, now); const L = []; let found = '';
+        const seen = new Set(), todo = orders(line).filter(c => { const k = JSON.stringify(c); if (seen.has(k)) return false; seen.add(k); return true; }).filter(c => { if (c.name !== 'calculate') return true; try { return /[-+*/]/.test(c.args.expression) && !(+calc(c.args.expression) < 0 && /left|remain|থাক|থাকে|thak/i.test(text)); } catch { return false; } }); mend(todo, text, now); const L = []; let found = '';
         for (const c of todo) { const x = await doIt(c.name, c.args); if (me.off) return finish(); if (x.denied) { L.push(/stay offline/.test(x.text) ? (bn ? 'ঠিক আছে, অফলাইনেই থাকলাম।' : 'Okay, I stay offline.') : bn ? 'ঠিক আছে, করলাম না।' : "Okay, I didn't do it."); break; } if (x.ok && c.name === 'web_search') found = x.text; else L.push(x.ok ? reply({ tool: c.name, args: c.args }, x.text, bn) : problem(x.text, bn)); }
         if (L.length && !found) { out(L.join(' ')); return finish(); }
         if (found) { const m = await mind(); const x = await askPhone({ key: m.key, system: m.sys, history: [], tools: [], think: false, input: { role: 'user', content: `Search results:\n${found.slice(0, tiny() ? 900 : 2500)}\n\nAnswer this from the results in one to three sentences${bn ? ', in easy Bangla' : ''}: ${text}` } }, out); if (!said.trim()) out(x.content); return finish(); }
