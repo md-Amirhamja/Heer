@@ -7,8 +7,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [new]
-        q: ["m3,m3", "m4,m3", "m5,m3", "l4,m3"]
+        v: [new, base]
+        q: ["l4,m3,l1", "l4,m3,m1", "l4,m3,m2", "l4,m3,m4", "l4,m3,m5"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
