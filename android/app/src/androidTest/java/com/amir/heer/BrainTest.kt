@@ -33,7 +33,7 @@ class BrainTest {
         for ((ask, want) in listOf("it is too dark in here, I need some light" to "torch", "I can barely hear this, more sound please" to "olume", "I have 3 boxes with 12 pens each and I give away 17 pens. How many are left?" to "19", "মন ভালো করার মতো কিছু বাজাও" to "")) {
             val n = page("document.querySelectorAll('.m.a').length"); val t0 = android.os.SystemClock.elapsedRealtime(); page("document.getElementById('q').value=${JSONObject.quote(ask)};document.getElementById('go').click()"); k = 0
             while (page("document.querySelectorAll('.m.a').length>$n&&!document.body.classList.contains('busy')") != "true" && k++ < 300) Thread.sleep(100)
-            val got = page("[...document.querySelectorAll('.m.a')].slice(-1)[0].textContent"); say("order in ${android.os.SystemClock.elapsedRealtime() - t0} ms: $ask -> $got"); ins.runOnMainSync { a.startActivity(Intent(a, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }; Thread.sleep(4000)
+            val got = page("[...document.querySelectorAll('.m.a')].slice(-1)[0].textContent"); say("order (brain ${s.pref("order")} ms) in ${android.os.SystemClock.elapsedRealtime() - t0} ms: $ask -> $got"); ins.runOnMainSync { a.startActivity(Intent(a, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }; Thread.sleep(4000)
             assertTrue("$ask -> $got", got.contains(want))
         }
         val t = android.os.SystemClock.elapsedRealtime(); val l = b.ask(JSONObject(q.toString()).put("input", JSONObject().put("role", "user").put("content", "আমার মন খারাপ। দুই বাক্যে কিছু বলো।")).put("think", false)) {}.getString("content"); say("bangla: $l in ${android.os.SystemClock.elapsedRealtime() - t} ms, ${left()}")

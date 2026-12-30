@@ -1005,6 +1005,14 @@ I want to tell you something -> TALK
       const t = c.args[k].slice(-5);
       if (said.length && !said.includes(t)) c.args[k] = c.args[k].slice(0, -5) + said[Math.min(n, said.length - 1)];
       n++;
+      if (k === "when" && c.args.text) {
+        const w = c.args.text.toLowerCase().split(" ").slice(0, 2).join(" "), part = text.toLowerCase().split(/[,;।]|\. | and | ar | আর | এবং /).find((x) => x.includes(w)) || "";
+        if (/every ?(?:day|night|morning|evening)|\bdaily\b|প্রতিদিন|রোজ|\b(?:protidin|roj)\b/.test(part)) {
+          c.name = "add_routine";
+          c.args = { time: c.args.when.slice(-5), title: c.args.text };
+          continue;
+        }
+      }
       if (k === "when") {
         const d = new Date(c.args.when);
         if (d < now - 6e4) {

@@ -99,11 +99,15 @@ class Brain private constructor(private val ctx: Context) {
 
     /** Opens the talk {key, system, history, tools} and reads it through, so the first answer does not have to wait for that. */
     @Synchronized fun warm(a: JSONObject): Boolean { if (!whole() || resting() || engine == null && tight()) return false; careful { load(); if (talk == null || a.getString("key") != talkKey) begin(a); if (a.has("prompt")) lane(a.getString("prompt")) }; return true }
-    /** A second short talk that only turns words into order lines. A new one is made ready after each order, so the last order never colours the next, and the next one takes about a second. */
-    private fun lane(prompt: String) = lane ?: engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(prompt), samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.1), automaticToolCalling = false, prefillPrefaceOnInit = true, maxOutputToken = 80)).also { lane = it }
+    /** A second short talk that only turns words into order lines. It stays ready, so orders one after another are quick; after a few it is made fresh in a quiet moment, so old orders never pile up. */
+    private var laneUses = 0
+    @Volatile private var laneLast = 0L
+    private fun lane(prompt: String): Conversation { lane?.let { if (laneUses < 6) return it; it.close(); lane = null }
+        return engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(prompt), samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.1), automaticToolCalling = false, prefillPrefaceOnInit = true, maxOutputToken = 80)).also { lane = it; laneUses = 0 } }
     @Synchronized fun order(a: JSONObject): String { val p = a.getString("prompt")
-        val x = careful { load(); val t0 = SystemClock.elapsedRealtime(); lane(p).sendMessage(Message.user(a.getString("text"))).contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }.also { store.pref("order", (SystemClock.elapsedRealtime() - t0).toString()) } }
-        store.pref("falls", "0"); kotlin.concurrent.thread(name = "lane") { synchronized(this) { if (engine != null) runCatching { careful { lane?.close(); lane = null; lane(p) } } } }
+        val x = careful { load(); val t0 = SystemClock.elapsedRealtime(); val c = lane(p); laneUses++; c.sendMessage(Message.user(a.getString("text"))).contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }.also { store.pref("order", (SystemClock.elapsedRealtime() - t0).toString()) } }
+        store.pref("falls", "0"); val at = SystemClock.elapsedRealtime(); laneLast = at
+        if (laneUses >= 3) kotlin.concurrent.thread(name = "lane") { Thread.sleep(15000); if (laneLast == at) synchronized(this) { if (engine != null && lane != null && laneLast == at) runCatching { careful { lane?.close(); lane = null; lane(p) } } } }
         return x }
     private fun begin(a: JSONObject) {
         talk?.close(); talk = null; talkKey = ""
