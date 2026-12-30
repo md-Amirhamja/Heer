@@ -41,10 +41,11 @@ class HeerTest {
         fun js(q: String): String { var r = ""; val l = CountDownLatch(1); a.runOnUiThread { a.web.evaluateJavascript(q) { r = it; l.countDown() } }; l.await(20, TimeUnit.SECONDS); return r }
         val end = SystemClock.elapsedRealtime() + 90000; while (js("window.HeerReady===true") != "true" && SystemClock.elapsedRealtime() < end) Thread.sleep(500)
         assertEquals("true", js("window.HeerReady===true")); assertEquals("true", js("!document.getElementById('ob').hidden"))
-        js("(async()=>{const H=await import('https://appassets.androidplatform.net/core.js');await H.setPref('ready',1);await H.setPref('religion','islam');location.reload()})()"); Thread.sleep(6000)
-        assertEquals("true", js("document.getElementById('ob').hidden&&document.querySelectorAll('#dial button').length===7"))
-        js("document.getElementById('q').value='what time is it';document.getElementById('f').requestSubmit()"); Thread.sleep(2500); assertTrue(js("document.querySelector('.m.a')?.textContent").contains("It is "))
-        js("document.getElementById('q').value='volume 40';document.getElementById('f').requestSubmit()"); Thread.sleep(2500); assertTrue(js("[...document.querySelectorAll('.m.a')].at(-1).textContent"), js("[...document.querySelectorAll('.m.a')].at(-1).textContent").contains("Volume is at"))
+        js("(async()=>{const H=await import('https://appassets.androidplatform.net/core.js');await H.setPref('ready',1);await H.setPref('religion','islam');location.reload()})()")
+        fun until(q: String) { val t = SystemClock.elapsedRealtime() + 60000; while (js("!!($q)") != "true" && SystemClock.elapsedRealtime() < t) Thread.sleep(500); assertEquals(js("document.body.className+' '+document.querySelectorAll('#dial button').length+' '+document.querySelectorAll('.m.a').length"), "true", js("!!($q)")) }
+        until("window.HeerReady&&document.getElementById('ob').hidden&&document.querySelectorAll('#dial button').length===7")
+        js("document.getElementById('q').value='what time is it';document.getElementById('f').requestSubmit()"); until("document.querySelector('.m.a')?.textContent.includes('It is ')"); assertTrue(js("document.querySelector('.m.a')?.textContent").contains("It is "))
+        js("document.getElementById('q').value='volume 40';document.getElementById('f').requestSubmit()"); until("document.querySelectorAll('.m.a').length>1&&[...document.querySelectorAll('.m.a')].at(-1).textContent.includes('40')"); assertTrue(js("[...document.querySelectorAll('.m.a')].at(-1).textContent"), js("[...document.querySelectorAll('.m.a')].at(-1).textContent").contains("Volume is at"))
         val p = ins.uiAutomation; fun shot(n: String) { ins.waitForIdleSync(); Thread.sleep(800); p.takeScreenshot()?.let { b -> java.io.File(c.getExternalFilesDir(null), "$n.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } } }
         shot("chat"); for ((i, n) in listOf(1 to "prayer", 6 to "settings")) { js("document.querySelectorAll('#dial button')[$i].click()"); Thread.sleep(1500); shot(n) }
     }

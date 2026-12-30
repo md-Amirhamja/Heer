@@ -26,7 +26,7 @@ class Bridge(val act: MainActivity, private val web: WebView) {
     private fun lit(x: Any?): String = when (x) { null, Unit -> "null"; is String -> JSONObject.quote(x); is JSONObject, is JSONArray, is Boolean, is Number -> x.toString(); is Map<*, *> -> JSONObject(x).toString(); is List<*> -> JSONArray(x).toString(); else -> JSONObject.quote(x.toString()) }.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
     @JavascriptInterface fun call(id: Int, what: String, json: String) {
-        pool.execute { try { val a = JSONObject(json); val r = run(id, what, a); if (r !== LATER) reply(id, true, r) } catch (e: Throwable) { reply(id, false, e.message ?: e.javaClass.simpleName) } }
+        if (!pool.isShutdown) pool.execute { try { val a = JSONObject(json); val r = run(id, what, a); if (r !== LATER) reply(id, true, r) } catch (e: Throwable) { reply(id, false, e.message ?: e.javaClass.simpleName) } }
     }
 
     private fun run(id: Int, what: String, a: JSONObject): Any? = when (what) {
