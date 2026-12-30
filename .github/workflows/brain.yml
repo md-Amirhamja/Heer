@@ -13,6 +13,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: curl -fsSL https://ollama.com/install.sh | sh; sleep 4; ollama pull gemma4:e4b-it-qat 2>&1 | tail -1
+      - run: curl -fsSL https://ollama.com/install.sh | sh; for i in $(seq 30); do ollama list >/dev/null 2>&1 && break; [ $i = 8 ] && (nohup ollama serve >/tmp/o.log 2>&1 &); sleep 2; done; for i in 1 2 3; do ollama pull gemma4:e4b-it-qat 2>&1 | tail -1; ollama show gemma4:e4b-it-qat >/dev/null && break; done
       - run: cd _${{matrix.v}} && npm i --ignore-scripts --no-audit --no-fund 2>&1 | tail -2
       - run: python3 -u _ev/ev.py ${{matrix.v}} $PWD/_${{matrix.v}} ${{matrix.q}}

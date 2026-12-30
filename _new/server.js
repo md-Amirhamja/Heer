@@ -229,7 +229,7 @@ HOW YOU WORK
 - Never say something was done unless a tool result says so. If a tool fails, read the error, fix the cause and try another way. If it still fails, say so plainly.
 - To work on a document: find_files, then read_file, then act on what it really says.
 - Explanations, jokes, advice and writing: answer at once, without searching.
-- For facts, numbers, news, prices, people and places: web_search, then read_webpage if needed, and name the source. If you are offline or unsure, say that you are unsure. Never invent facts, files or links.
+- Long-settled facts you know well (capitals, who wrote a famous work, science, old history, language) you answer at once without searching. For news, prices, laws, living people, numbers that change, places, and anything you are not sure of: web_search, then read_webpage if needed, and name the source. If you are offline or unsure, say that you are unsure. Never invent facts, files or links.
 - For arithmetic use calculate.
 - Some tools show the user an approval box by themselves. Just call the tool; do not ask for permission in words first.
 - Ask a question only when you truly cannot continue without the answer.
@@ -409,7 +409,8 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
     for (const c of r.calls) {
       const key = c.name + JSON.stringify(c.args), n = (seen.get(key) || 0) + 1; seen.set(key, n);
       emit({ step: (LABEL[c.name] && c.args ? LABEL[c.name](c.args) : c.name.replace(/_/g, ' ')).slice(0, 160) });
-      const out = n > 2 ? { ok: false, text: 'You already did exactly this. Use the earlier result, or finish with your answer.' } : c.name === 'save_memory' && acts.some(a => /reminder|routine/.test(a.name)) ? { ok: true, text: 'Not needed: the reminder or routine already keeps this.' } : await kit.run(c.name, c.args, turn, approve);
+      const looked = c.name === 'web_search' ? acts.filter(a => a.name === 'web_search').length + 1 : 0;
+      const out = looked > 4 && !writer ? { ok: false, text: 'You have searched enough. Answer now with what you found and what you know, and say plainly what you could not find.' } : n > 2 ? { ok: false, text: 'You already did exactly this. Use the earlier result, or finish with your answer.' } : c.name === 'save_memory' && acts.some(a => /reminder|routine/.test(a.name)) ? { ok: true, text: 'Not needed: the reminder or routine already keeps this.' } : await kit.run(c.name, c.args, turn, approve);
       if (signal.aborted) return full;
       if (!out.ok) emit({ step: out.denied ? 'You said no' : out.text.slice(0, 160), bad: true });
       notes.push(`${c.name}: ${out.text}`);
@@ -417,7 +418,7 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
       if (!out.ok && !out.denied) { fails++; failed.set(c.name, (failed.get(c.name) || 0) + 1); }
       if (out.denied && voice) { onText(bn ? 'ঠিক আছে, করলাম না।' : "Okay, I didn't do it."); return full; }
       if (!enough && (failed.get(c.name) >= 2 || (voice && Date.now() - began > 25000))) enough = true;
-      msgs.push({ role: 'tool', id: c.id, name: c.name, content: out.text + (enough ? '\n[Stop here. Do not call any more tools. In one short sentence tell the user what worked and what did not.]' : '') });
+      msgs.push({ role: 'tool', id: c.id, name: c.name, content: out.text + (looked === 3 && !writer ? '\n[That is enough searching unless something important is still missing. Answer now.]' : '') + (enough ? '\n[Stop here. Do not call any more tools. In one short sentence tell the user what worked and what did not.]' : '') });
     }
     // One simple job, done: say so at once instead of thinking about it again.
     if (use === 'local' && !writer && !MANY.test(text) && r.calls.every(c => QUICK.has(c.name)) && acts.length === r.calls.length && acts.every(a => !/^Error|^The user said NO/.test(a.out))) { onText(quick.reply(r.calls.map(c => ({ tool: c.name, args: c.args || {} })), bn, acts.at(-1).out)); break; }
