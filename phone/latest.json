@@ -1,8 +1,8 @@
 {
- "version": "1.2.1",
- "code": 13,
- "url": "https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.2.1-android.apk",
- "sha256": "c164ace3ca7c678b5676efedf106fdae873ab2803dad6d8db586d5144a00141b",
- "en": "One tap now updates Heer. No more downloading by hand.",
- "bn": "এখন এক চাপেই Heer আপডেট হবে। হাতে আর নামাতে হবে না।"
+ "version": "1.2.2",
+ "code": 14,
+ "url": "https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.2.2-android.apk",
+ "sha256": "87f59b3570eceee4f607b22b2c93d45967596e5f040c2c75f127df774d404328",
+ "en": "Important: Heer no longer strains the phone. The screen should not freeze or go black any more.",
+ "bn": "জরুরি: Heer এখন ফোনের উপর অনেক কম চাপ দেয়। স্ক্রিন আটকে যাওয়া বা কালো হওয়া ঠিক করা হয়েছে।"
 }

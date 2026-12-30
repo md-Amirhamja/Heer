@@ -14,7 +14,7 @@ Go to **Releases** on this page and take the file for your device.
 | Windows 10 or 11 (64-bit) | `Heer-…-win-x64.exe` | If Windows shows a blue warning: **More info**, then **Run anyway** |
 | Mac with an Apple chip (M1 or newer) | `Heer-…-mac-arm64.dmg` | Open it once, then System Settings > Privacy & Security > **Open Anyway** |
 | Linux (64-bit) | `Heer-…-linux-x86_64.AppImage` | Right-click > Properties > allow it to run as a program |
-| **Android phone** (Android 8 or newer, 64-bit) | [**Heer-1.2.1-android.apk**](https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.2.1-android.apk) | Open the file and allow *Install unknown apps* for your browser. If Play Protect asks: **More details**, then **Install anyway** |
+| **Android phone** (Android 8 or newer, 64-bit) | [**Heer-1.2.2-android.apk**](https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.2.2-android.apk) | Open the file and allow *Install unknown apps* for your browser. If Play Protect asks: **More details**, then **Install anyway** |
 
 The warnings appear because the app is not signed with a paid developer certificate, and is not in the Play Store. There is no iPhone app.
 
@@ -31,7 +31,7 @@ The Android app is Heer herself, not a remote control: it works without your com
 
 - **"Hey Heer"** wakes her, also when the app is closed. Turn it on in **Settings**. Her name is recognised on the phone by a small network trained only for it; no sound is kept or sent. Android needs three permissions for this: **Microphone**, **Appear on top** (so she can open by herself) and, on some phones, **Unrestricted battery**. After a restart, open her once
 - **She can:** open apps, call people, write SMS, WhatsApp, Messenger and Telegram messages (you press send), set alarms, timers and reminders, play music, torch, volume, camera, show the way, weather, web search, prayer times, routine, focus timer, and remember things
-- **Without any download** she already does all of that. For real conversation she needs a brain, once: **Settings > Her brain > Get** (2.5 GB, use Wi-Fi). It runs on the phone without internet and needs a phone with 6 GB of memory or more. On a smaller phone, connect Gemini, Claude or OpenAI with your own key
+- **Without any download** she already does all of that. For real conversation she needs a brain, once: **Settings > Her brain > Get** (2.5 GB, use Wi-Fi). It runs on the phone without internet and needs a phone with 6 GB of memory or more. She uses the processor and gives the memory back soon after you leave the app. The graphics chip can be turned on in **Settings**, but it can freeze some phones. On a smaller phone, connect Gemini, Claude or OpenAI with your own key
 - **Private hearing** (46 MB English, 138 MB Bangla) turns your voice into text on the phone. Without it, the speech service of your phone does that, often Google
 
 - **Her cat** can sit on top of your apps: say *"show the cat"*. Tap her to open Heer, drag her to move her, hold her to send her home
