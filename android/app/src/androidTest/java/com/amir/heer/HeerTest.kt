@@ -52,7 +52,7 @@ class HeerTest {
         val high = js("innerHeight").toFloat(); shell("settings put secure show_ime_with_hard_keyboard 1")
         val box = js("(()=>{const b=document.getElementById('q').getBoundingClientRect();return (b.left+b.width/2)+'x'+(b.top+b.height/2)})()").trim('"').split("x").map { it.toFloat() * a.resources.displayMetrics.density }
         for (k in 0..5) { // on a slow virtual phone another app may have put a "not responding" box in front
-            shell("input tap ${(xy[0] + box[0]).toInt()} ${(xy[1] + box[1]).toInt()}"); Thread.sleep(3000); if (js("innerHeight<$high-150") == "true") break
+            shell("input tap ${(xy[0] + box[0]).toInt()} ${(xy[1] + box[1]).toInt()}"); var w = 0; while (w++ < 12 && js("innerHeight<$high-150") != "true") Thread.sleep(250); if (js("innerHeight<$high-150") == "true") break
             shell("am force-stop com.google.android.apps.nexuslauncher"); shell("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS"); Thread.sleep(1500)
         }
         until("innerHeight<$high-150&&document.body.classList.contains('kb')"); Thread.sleep(600)
