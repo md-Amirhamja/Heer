@@ -45,5 +45,5 @@ class NameEar(c: Context) {
     private fun size(h: Int) = 1536 * h + h + 2 * h + h * h + h + 2 * h + h + 1
     fun reset() { sound.fill(0f); pic.fill(0f); last.fill(0f); pics = 0; seen = false; hits = 0; awake = 0 }
     fun close() { mel.close(); emb.close() }
-    companion object { const val STEP = 1280; const val LIMIT = 0.7f }
+    companion object { const val STEP = 1280; const val LIMIT = 0.93f }
 }

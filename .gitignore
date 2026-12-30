@@ -42,3 +42,9 @@ tts-models/
 /Heer downloads/
 __pycache__/
 !android/app/src/main/assets/name/*.onnx
+
+# The key that signs the phone app
+*.jks
+*.keystore
+signing.properties
+*.apk

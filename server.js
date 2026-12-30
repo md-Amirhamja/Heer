@@ -229,7 +229,7 @@ HOW YOU WORK
 - Never say something was done unless a tool result says so. If a tool fails, read the error, fix the cause and try another way. If it still fails, say so plainly.
 - To work on a document: find_files, then read_file, then act on what it really says.
 - Explanations, jokes, advice and writing: answer at once, without searching.
-- For facts, numbers, news, prices, people and places: web_search, then read_webpage if needed, and name the source. If you are offline or unsure, say that you are unsure. Never invent facts, files or links.
+- Long-settled facts you know well (capitals, who wrote a famous work, science, old history, language) you answer at once without searching. For news, prices, laws, living people, numbers that change, places, and anything you are not sure of: web_search, then read_webpage if needed, and name the source. If you are offline or unsure, say that you are unsure. Never invent facts, files or links.
 - For arithmetic use calculate.
 - Some tools show the user an approval box by themselves. Just call the tool; do not ask for permission in words first.
 - Ask a question only when you truly cannot continue without the answer.
@@ -347,8 +347,8 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
   const tools = kit.list(turn).filter(t => showPrayer() || (t.function?.name ?? t.name) !== 'log_prayer');
   const lang = bn ? 'bn' : 'en';
   const cutNote = !cut ? '' : `[The user cut in while you were talking. They heard only: "${cut}". Answer what they say now, and do not repeat the rest.]\n`;
-  const keepEn = !bn && hist.some(m => /[\u0980-\u09FF]/.test(m.content)) ? '\n(This message is in English, so answer in English, unless it asks for another language.)' : ''; // older Bangla messages must not decide
-  const style = voice ? TALK[lang] + keepEn : bn ? TYPED : keepEn;
+  const keepEn = !bn && /[a-z]{2}/i.test(text) ? '\n(Answer in English, unless this message asks for another language.)' : '';
+  const style = (HARD(text) ? '\n(This needs care. Before you answer, work it out in your thoughts step by step and check the result once more against every number and fact above. Then give the result.)' : '') + (voice ? TALK[lang] + keepEn : bn ? TYPED : keepEn);
   const net = isOnline ? (webOn() ? 'connected' : 'connected, but the user turned web tools off') : 'offline';
   const msgs = [{ role: 'system', content: system() }, ...hist.slice(0, -1), { role: 'user', content: status(net) + (remote ? '[The user is on another device, so tools that control the computer are off.]\n' : '') + cutNote + text + style }];
   // A separate Bangla writer can phrase the reply while the main model does the work.
@@ -382,7 +382,7 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
   for (let step = 0; step < 14; step++) {
     started = false; let r, heldText = '';
     const hold = use === 'local' && (wants || voice || !!writer || acts.length > 0); // see the whole step before showing any of it
-    const go = b => brain.ask({ brain: b, model: local, messages: msgs, tools: step < 13 ? tools : undefined, known: kit.names, think: hard && !acts.length && !simple ? true : voice || simple || chat ? fails === 1 : true, onStats: s => speed({ step: 'think', ...s }), signal, onText: hold ? t => { heldText += t; } : onText, onThinking: () => emit({ step: 'Thinking' }), stopAtText: !!writer && !wants && !acts.length && b === 'local' });
+    const go = b => brain.ask({ brain: b, model: local, messages: msgs, tools: step < 13 ? tools : undefined, known: kit.names, think: hard && !simple ? true : voice || simple || chat ? fails === 1 : true, onStats: s => speed({ step: 'think', ...s }), signal, onText: hold ? t => { heldText += t; } : onText, onThinking: () => emit({ step: 'Thinking' }), stopAtText: !!writer && !wants && !acts.length && b === 'local' });
     try { r = await go(use); }
     catch (e) {
       if (use !== 'cloud' || started || signal.aborted) throw e;
@@ -401,6 +401,8 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
         if (acts.length && !checkedAll && ((!voice && MANY.test(text)) || /\b(I['’]ll|I will|let me|shortly)\b/i.test(r.content))) { checkedAll = true; kept = LATER.test(r.content) || /\b(I['’]ll|I will|let me|shortly)\b/i.test(r.content) ? '' : r.content; keptActs = acts.length; nudge(r.content, `so far only these tools were used: ${acts.map(a => a.name).join(', ')}. Compare that with every part of my last message. If any part is not done, call its tool now. If all is done, write only your answer to me, in your normal friendly way. Do not mention this check, the tools, or a list of steps. Do not promise to do something later.`); continue; }
       }
       if (kept.trim() && acts.length === keptActs) heldText = kept; // nothing was missing, so her first, natural answer stands
+      const sum = acts.length === 1 && acts[0].name === 'calculate' && /(?:^|= )(-?[\d.]+)$/.exec(acts[0].out.trim())?.[1], plain = heldText && heldText.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/(\d),(?=\d)/g, '$1');
+      if (sum && plain && /\d/.test(plain) && !plain.includes(String(+(+sum).toFixed(2)))) { const v = +(+sum).toFixed(2); heldText = bn ? `উত্তর: ${String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d])}।` : `The answer is ${v}.`; } // an offline brain sometimes copies a number wrongly
       if (heldText && !writer) onText(!acts.length && falseClaim(heldText) ? (bn ? 'এটা আমি এখনো করতে পারিনি। আরেকবার একটু অন্যভাবে বলো তো?' : "I haven't managed that yet. Can you say it another way?") : heldText);
       if (wants && !acts.length && !(kept.trim() && ASKS.test(text))) emit({ step: 'Nothing on your computer was changed or opened.', bad: true });
       break;
@@ -409,7 +411,8 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
     for (const c of r.calls) {
       const key = c.name + JSON.stringify(c.args), n = (seen.get(key) || 0) + 1; seen.set(key, n);
       emit({ step: (LABEL[c.name] && c.args ? LABEL[c.name](c.args) : c.name.replace(/_/g, ' ')).slice(0, 160) });
-      const out = n > 2 ? { ok: false, text: 'You already did exactly this. Use the earlier result, or finish with your answer.' } : c.name === 'save_memory' && acts.some(a => /reminder|routine/.test(a.name)) ? { ok: true, text: 'Not needed: the reminder or routine already keeps this.' } : await kit.run(c.name, c.args, turn, approve);
+      const looked = c.name === 'web_search' ? acts.filter(a => a.name === 'web_search').length + 1 : 0;
+      const out = looked > 4 && !writer ? { ok: false, text: 'You have searched enough. Answer now with what you found and what you know, and say plainly what you could not find.' } : n > 2 ? { ok: false, text: 'You already did exactly this. Use the earlier result, or finish with your answer.' } : c.name === 'save_memory' && acts.some(a => /reminder|routine/.test(a.name)) ? { ok: true, text: 'Not needed: the reminder or routine already keeps this.' } : await kit.run(c.name, c.args, turn, approve);
       if (signal.aborted) return full;
       if (!out.ok) emit({ step: out.denied ? 'You said no' : out.text.slice(0, 160), bad: true });
       notes.push(`${c.name}: ${out.text}`);
@@ -417,7 +420,7 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
       if (!out.ok && !out.denied) { fails++; failed.set(c.name, (failed.get(c.name) || 0) + 1); }
       if (out.denied && voice) { onText(bn ? 'ঠিক আছে, করলাম না।' : "Okay, I didn't do it."); return full; }
       if (!enough && (failed.get(c.name) >= 2 || (voice && Date.now() - began > 25000))) enough = true;
-      msgs.push({ role: 'tool', id: c.id, name: c.name, content: out.text + (enough ? '\n[Stop here. Do not call any more tools. In one short sentence tell the user what worked and what did not.]' : '') });
+      msgs.push({ role: 'tool', id: c.id, name: c.name, content: out.text + (looked === 3 && !writer ? '\n[That is enough searching unless something important is still missing. Answer now.]' : '') + (enough ? '\n[Stop here. Do not call any more tools. In one short sentence tell the user what worked and what did not.]' : '') });
     }
     // One simple job, done: say so at once instead of thinking about it again.
     if (use === 'local' && !writer && !MANY.test(text) && r.calls.every(c => QUICK.has(c.name)) && acts.length === r.calls.length && acts.every(a => !/^Error|^The user said NO/.test(a.out))) { onText(quick.reply(r.calls.map(c => ({ tool: c.name, args: c.args || {} })), bn, acts.at(-1).out)); break; }

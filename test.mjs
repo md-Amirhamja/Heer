@@ -115,3 +115,10 @@ test('messages: the right person is shown once, then she does it alone', async (
   assert.equal(p.confirm({ name: 'Arghya Dev Sikhder', text: 'x' }, true), null); assert.match(p.confirm({ name: 'Arghya Dev Sikhder', text: 'x' }, false).title, /Arghya Dev Sikhder/); assert.ok(p.confirm({ name: 'Argodev Shikder', text: 'x' }, true) || !p.find('Argodev Shikder')); assert.ok(p.confirm({ name: 'Arghya', text: 'x' }, true), 'a guessed person is always asked'); assert.equal(p.find('Rahim'), null);
   io.type = async () => { throw new Error('not allowed'); }; const q = M.make(db, { ...io }); await assert.rejects(q.run({ name: 'Arghya Dev Sikhder', text: 'third' })); assert.equal(M.waiting().text, 'third', 'it can be tried again'); await q.run({ cancel: true }); assert.equal(M.waiting(), null);
 });
+test('reminders are understood at once, in English and Bangla', async () => {
+  const { remind } = await import('./remind.js'), now = new Date(2026, 11, 30, 14, 20), r = t => { const x = remind(t, now); return x && x.when + ' ' + x.text; };
+  assert.equal(r('Remind me tomorrow at 10 am to pay the bill'), '2026-12-31T10:00 pay the bill');
+  assert.equal(r('কাল সকাল আটটায় আমাকে মিটিংয়ের কথা মনে করিয়ে দিও'), '2026-12-31T08:00 মিটিং');
+  assert.equal(r('remind me every day at 7 am to walk'), null);
+  assert.equal(r('what is a reminder?'), null);
+});

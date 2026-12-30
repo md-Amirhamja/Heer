@@ -74,7 +74,7 @@ class Brain private constructor(private val ctx: Context) {
         load(); val key = a.getString("key"); val full = (talk?.getTokenCount() ?: 0) > (if (ram() >= 7.2) 6000 else 2700)
         if (talk == null || key != talkKey || full) {
             if (full && key == talkKey) { talkKey = ""; return JSONObject().put("again", true) }
-            talk?.close(); talk = engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(a.getString("system")), initialMessages = messages(a.getJSONArray("history")), tools = tools(a.optJSONArray("tools")), samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.5), automaticToolCalling = false))
+            talk?.close(); talk = engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(a.getString("system")), initialMessages = messages(a.getJSONArray("history")), tools = tools(a.optJSONArray("tools")), samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.3), automaticToolCalling = false))
             talkKey = key
         }
         val said = StringBuilder(); val calls = JSONArray(); val end = CountDownLatch(1); var bad: Throwable? = null

@@ -17,7 +17,8 @@ Hearing Bangla    NeMo FastConformer Bangla (see its page on Hugging Face), by s
 Hearing English   NVIDIA NeMo Conformer CTC small (CC BY 4.0), by sherpa-onnx
 "Hey Heer"        Speech embedding by Google (Apache 2.0), packaged by openWakeWord (Apache 2.0).
                   Her name was trained by us with synthetic voices from Piper models (VCTK, LibriTTS-R,
-                  CMU ARCTIC, Hindi) and Coqui (Bangla) and real speech from LibriSpeech and FLEURS (both CC BY 4.0).
+                  CMU ARCTIC, Hindi) and Coqui (Bangla) and real speech from LibriSpeech and
+                  FLEURS (CC BY 4.0) and music and noises from MUSAN (CC BY 4.0).
 Runtime           ONNX Runtime (MIT)
 Prayer times      adhan-js (MIT)
 
