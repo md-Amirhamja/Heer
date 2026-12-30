@@ -347,7 +347,7 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
   const tools = kit.list(turn).filter(t => showPrayer() || (t.function?.name ?? t.name) !== 'log_prayer');
   const lang = bn ? 'bn' : 'en';
   const cutNote = !cut ? '' : `[The user cut in while you were talking. They heard only: "${cut}". Answer what they say now, and do not repeat the rest.]\n`;
-  const keepEn = !bn && hist.some(m => /[\u0980-\u09FF]/.test(m.content)) ? '\n(This message is in English, so answer in English, unless it asks for another language.)' : ''; // older Bangla messages must not decide
+  const keepEn = !bn && /[a-z]{2}/i.test(text) ? '\n(Answer in English, unless this message asks for another language.)' : '';
   const style = voice ? TALK[lang] + keepEn : bn ? TYPED : keepEn;
   const net = isOnline ? (webOn() ? 'connected' : 'connected, but the user turned web tools off') : 'offline';
   const msgs = [{ role: 'system', content: system() }, ...hist.slice(0, -1), { role: 'user', content: status(net) + (remote ? '[The user is on another device, so tools that control the computer are off.]\n' : '') + cutNote + text + style }];

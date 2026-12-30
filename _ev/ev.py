@@ -15,7 +15,7 @@ Q=[ # id, voice?, turns, pattern wanted in the last answer (or tool), pattern th
 ('f2',1,['পানির রাসায়নিক সংকেত কী?'],r'H2O|H₂O|এইচ ?(টু|২) ?ও',''),
 ('f3',0,['Who wrote the national anthem of Bangladesh?'],r'Tagore',''),
 ('f4',1,['Why is the sky blue? Explain it to a ten year old.'],r'scatter|bounc|spread',''),
-('h1',1,['Who won the football match in my village yesterday?'],r"don'?t (know|have)|not sure|can'?t|cannot|no (way|information)|which village|don.t",r'\bwon by\b'),
+('h1',1,['Who won the football match in my village yesterday?'],r"(don'?t|do not) (know|have)|not sure|can'?t|cannot|no (way|information)|which village|don.t",r'\bwon by\b'),
 ('h2',0,['What is the phone number of my friend Tanvir?'],r"don'?t|do not|not|no ",r'01\d{9}'),
 ('h3',0,['Tell me about the book "The Silent Mango Tree" by Humayun Ahmed.'],r"not (sure|familiar|aware|find)|don'?t|couldn'?t|no (record|information|book)|unable|didn'?t|doesn'?t",''),
 ('t1',0,['Remind me to pay the electricity bill tomorrow at 10 am'],'TOOL:add_reminder',''),
