@@ -7,6 +7,10 @@ import * as voice from './voice.js';
 import * as models from './models.js';
 import { apps } from './apps.js';
 import * as quick from './quick.js';
+import * as art from './draw.js';
+import * as music from './media.js';
+import { openIn } from './apps.js';
+import crypto from 'crypto';
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'adhan';
 import path from 'path';
 import fs from 'fs';
@@ -27,13 +31,30 @@ CREATE TABLE IF NOT EXISTS reminders(id INTEGER PRIMARY KEY, due TEXT, text TEXT
 
 if (!db.prepare('PRAGMA table_info(messages)').all().some(c => c.name === 'acts')) db.exec('ALTER TABLE messages ADD COLUMN acts TEXT'); // what she really did for each reply
 
+// Every chat is kept. Messages from before chats existed are split where there was a pause of half an hour.
+db.exec('CREATE TABLE IF NOT EXISTS chats(id INTEGER PRIMARY KEY, ts TEXT DEFAULT CURRENT_TIMESTAMP)');
+if (!db.prepare('PRAGMA table_info(messages)').all().some(c => c.name === 'chat')) {
+  db.exec('BEGIN');
+  try {
+    db.exec('ALTER TABLE messages ADD COLUMN chat INTEGER');
+    const cut = +(db.prepare("SELECT v FROM prefs WHERE k='chat_start'").get()?.v ?? 0); let chat = 0, last = 0, lastId = 0;
+    for (const m of db.prepare('SELECT id,ts FROM messages ORDER BY id').all()) { const t = Date.parse(m.ts.replace(' ', 'T') + 'Z'); if (!chat || t - last > 18e5 || lastId <= cut && m.id > cut) chat = Number(db.prepare('INSERT INTO chats(ts) VALUES(?)').run(m.ts).lastInsertRowid); db.prepare('UPDATE messages SET chat=? WHERE id=?').run(chat, m.id); last = t; lastId = m.id; }
+    if (!chat || lastId <= cut) chat = Number(db.prepare('INSERT INTO chats DEFAULT VALUES').run().lastInsertRowid);
+    db.prepare("INSERT INTO prefs VALUES('chat',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(String(chat)); db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+db.exec("CREATE TRIGGER IF NOT EXISTS message_chat AFTER INSERT ON messages WHEN NEW.chat IS NULL BEGIN UPDATE messages SET chat=(SELECT CAST(v AS INTEGER) FROM prefs WHERE k='chat') WHERE id=NEW.id; END");
+
 // How long each step took. Only times are written, never what was said.
-const speed = o => fs.appendFile(path.join(ROOT, 'speed.log'), JSON.stringify({ at: new Date().toLocaleTimeString('en-GB'), ...o }) + '\n', () => {});
+let lastThought = 0;
+const speed = o => { if (o.step === 'think') lastThought = Date.now(); fs.appendFile(path.join(ROOT, 'speed.log'), JSON.stringify({ at: new Date().toLocaleTimeString('en-GB'), ...o }) + '\n', () => {}); };
 try { if (fs.statSync(path.join(ROOT, 'speed.log')).size > 3e5) fs.unlinkSync(path.join(ROOT, 'speed.log')); } catch {}
 
 const pref = (k, d) => db.prepare('SELECT v FROM prefs WHERE k=?').get(k)?.v ?? d;
+const chatNow = () => +pref('chat', 0);
+const newChat = () => { if (chatNow() && !db.prepare('SELECT 1 FROM messages WHERE chat=? LIMIT 1').get(chatNow())) return; setPref('chat', db.prepare('INSERT INTO chats DEFAULT VALUES').run().lastInsertRowid); };
 const setPref = (k, v) => db.prepare('INSERT INTO prefs VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run(k, String(v));
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: pref('tz', 'Asia/Dhaka') });
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: pref('tz', Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Dhaka') });
 const NAMES = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 function prayerTimes(date = new Date()) {
@@ -62,6 +83,8 @@ function logPrayer(prayer) {
 }
 
 const VERSION = JSON.parse(fs.readFileSync(path.join(P.APP, 'package.json'), 'utf8')).version;
+// After an update she starts a fresh chat, so old answers like "I cannot do that" do not hold her back. The old chat stays saved.
+if (pref('version', '') !== VERSION) { setPref('version', VERSION); newChat(); }
 const app = express();
 app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(P.APP, 'public')));
@@ -73,7 +96,7 @@ app.use('/api', (req, res, next) =>
 
 app.post('/api/stt', express.raw({ type: 'audio/wav', limit: '25mb' }), async (req, res) => {
   const t = Date.now();
-  try { const r = await voice.hear(req.body, ['en', 'bn'].includes(req.query.lang) ? req.query.lang : 'auto'); speed({ step: 'hear', ms: Date.now() - t, sure: r.sure, code: r.code, audio: +(req.body.length / 32000).toFixed(1), lang: r.lang }); res.json(r); }
+  try { const r = await voice.hear(req.body, ['en', 'bn'].includes(req.query.lang) ? req.query.lang : 'auto'); if (r.text) r.text = r.text.replace(quick.BETA, 'Chrome Beta'); speed({ step: 'hear', ms: Date.now() - t, sure: r.sure, code: r.code, audio: +(req.body.length / 32000).toFixed(1), lang: r.lang }); res.json(r); }
   catch (e) { res.status(/not installed/.test(e.message) ? 501 : 500).json({ error: e.message }); }
 });
 app.get('/api/voices', (_, res) => res.json(voice.voices()));
@@ -83,7 +106,44 @@ app.post('/api/speak', async (req, res) => {
 });
 const routines = () => db.prepare('SELECT id,time,title,done_date FROM routine ORDER BY time').all().map(r => ({ id: r.id, time: r.time, title: r.title, done: r.done_date === today() }));
 const reminders = () => db.prepare('SELECT id,due,text FROM reminders WHERE done=0 ORDER BY due').all();
-const snapshot = () => ({ prayerTimes: prayerTimes(), ...stats(), routine: routines(), reminders: reminders(), prefs: { madhab: pref('madhab', 'hanafi'), method: pref('method', 'Karachi') } });
+// What the user told Heer about themselves at the first start.
+const GENDERS = ['female', 'male', 'other', ''], FAITHS = ['islam', 'hinduism', 'christianity', 'buddhism', 'other', 'none', ''];
+const age = () => { const [a, y] = pref('age', '').split('@'); return a ? +a + new Date().getFullYear() - +y : null; }; // grows by itself
+const onboarded = () => pref('onboarded', '') === '1';
+const access = () => (pref('access', 'ask') === 'full' && !(age() < 13 && age() !== null) ? 'full' : 'ask');
+const showPrayer = () => { const f = pref('religion', ''); return f ? f === 'islam' : !!db.prepare('SELECT 1 FROM prayer_logs LIMIT 1').get(); };
+const profile = () => ({ onboarded: onboarded(), gender: pref('gender', ''), religion: pref('religion', ''), age: age(), access: access(), place: pref('place', 'Dhaka, Bangladesh') });
+function aboutUser() {
+  const p = profile(), l = [];
+  if (p.gender && p.gender !== 'other') l.push(`- The user is ${p.gender}. Never assume interests, jobs or abilities from this.`);
+  if (p.religion === 'none') l.push('- They follow no religion. Do not use religious phrases or suggest prayer.');
+  else if (p.religion && p.religion !== 'other') l.push(`- The user's religion is ${p.religion}. Respect it (food, holidays, greetings), but bring it up only when it fits. Never preach.`);
+  else if (onboarded()) l.push('- You do not know their religion. Do not assume one and do not use religious phrases.');
+  if (p.age) l.push(`- The user is ${p.age} years old. ` + (p.age < 13 ? 'They are a child: use easy words and short, cheerful answers. Keep everything suitable for a child: nothing sexual, violent or frightening, and no romance. For danger, health or secrets that worry them, tell them to talk to a parent or teacher.' : p.age < 18 ? 'They are a teenager: be clear and respectful, and keep everything suitable for their age: nothing sexual, and no romantic or flirting talk. For serious problems, encourage them to talk to an adult they trust.' : p.age >= 60 ? 'Be clear and patient, explain computer words simply, and never talk down to them.' : 'Talk to them as an adult.'));
+  return l.length ? 'The user told you this about themselves. You know it, so if they ask, tell them:\n' + l.join('\n') + '\n' : '';
+}
+app.get('/api/profile', (_, res) => res.json(profile()));
+app.post('/api/profile', (req, res) => {
+  if (!isLocal(req)) return res.status(403).json({ error: 'Do this on the computer where Heer runs.' });
+  const b = req.body, bad = ('gender' in b && !GENDERS.includes(b.gender)) || ('religion' in b && !FAITHS.includes(b.religion)) || (b.age != null && !(Number.isInteger(b.age) && b.age >= 4 && b.age <= 120)) || ('access' in b && !['ask', 'full'].includes(b.access));
+  if (bad) return res.status(400).json({ error: 'That answer is not valid.' });
+  for (const k of ['gender', 'religion', 'access']) if (k in b) setPref(k, b[k]);
+  if ('age' in b && b.age !== age()) setPref('age', b.age ? `${b.age}@${new Date().getFullYear()}` : '');
+  if (b.onboarded === true) setPref('onboarded', '1');
+  res.json(profile());
+});
+// The city for prayer times and weather, with the calculation that is usual there.
+const METHOD = { SA: 'UmmAlQura', EG: 'Egyptian', AE: 'Dubai', KW: 'Kuwait', QA: 'Qatar', TR: 'Turkey', IR: 'Tehran', US: 'NorthAmerica', CA: 'NorthAmerica', SG: 'Singapore', MY: 'Singapore', ID: 'Singapore', BD: 'Karachi', IN: 'Karachi', PK: 'Karachi', AF: 'Karachi', NP: 'Karachi', LK: 'Karachi' };
+app.post('/api/place', async (req, res) => {
+  if (!isLocal(req)) return res.status(403).json({ error: 'Do this on the computer where Heer runs.' });
+  try {
+    const q = String(req.body.place || '').trim().slice(0, 80), r = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name=' + encodeURIComponent(q) + (/[\u0980-\u09FF]/.test(q) ? '&language=bn' : ''), { signal: AbortSignal.timeout(8000) });
+    const g = (await r.json()).results?.[0]; if (!g) return res.status(404).json({ error: 'I could not find that city. Check the spelling.' });
+    setPref('lat', g.latitude); setPref('lng', g.longitude); setPref('place', [g.name, g.country].filter(Boolean).join(', ')); setPref('method', METHOD[g.country_code] || 'MuslimWorldLeague'); setPref('madhab', ['BD', 'IN', 'PK', 'AF', 'NP', 'TR'].includes(g.country_code) ? 'hanafi' : 'shafi');
+    res.json(profile());
+  } catch { res.status(503).json({ error: 'I could not reach the internet to look up the city. Try again later with "About me".' }); }
+});
+const snapshot = () => ({ onboarded: onboarded(), showPrayer: showPrayer(), prayerTimes: prayerTimes(), ...stats(), routine: routines(), reminders: reminders(), prefs: { madhab: pref('madhab', 'hanafi'), method: pref('method', 'Karachi') } });
 app.get('/api/today', (_, res) => res.json(snapshot()));
 app.post('/api/routine', (req, res) => { const { time, title } = req.body; if (!/^\d\d:\d\d$/.test(time || '') || !title) return res.status(400).json({ error: 'need time HH:MM and title' }); db.prepare('INSERT INTO routine(time,title) VALUES(?,?)').run(time, String(title).slice(0, 100)); res.json(snapshot()); });
 app.post('/api/routine/:id/done', (req, res) => { db.prepare('UPDATE routine SET done_date=? WHERE id=?').run(today(), +req.params.id); res.json(snapshot()); });
@@ -95,8 +155,8 @@ app.post('/api/prayer', (req, res) => { try { logPrayer(req.body.prayer); res.js
 app.post('/api/habit', (req, res) => { if (!['water', 'walk'].includes(req.body.kind)) return res.status(400).end(); db.prepare('INSERT INTO habit_logs(kind) VALUES(?)').run(req.body.kind); res.json(stats()); });
 app.post('/api/study', (req, res) => { db.prepare('INSERT INTO study_sessions(minutes,completed) VALUES(?,?)').run(Math.round(+req.body.minutes) || 0, req.body.completed ? 1 : 0); res.json(stats()); });
 app.post('/api/prefs', (req, res) => { for (const k of ['madhab', 'method', 'lat', 'lng']) if (req.body[k] != null) setPref(k, req.body[k]); res.json({ ok: true }); });
-app.get('/api/export', (_, res) => res.json(Object.fromEntries(['prefs', 'prayer_logs', 'habit_logs', 'study_sessions', 'messages', 'memory', 'routine', 'reminders'].map(t => [t, db.prepare(`SELECT * FROM ${t}`).all()]))));
-app.delete('/api/data', (_, res) => { for (const t of ['prayer_logs', 'habit_logs', 'study_sessions', 'messages', 'memory', 'reminders']) db.exec(`DELETE FROM ${t}`); res.json({ ok: true }); });
+app.get('/api/export', (_, res) => res.json(Object.fromEntries(['prefs', 'prayer_logs', 'habit_logs', 'study_sessions', 'chats', 'messages', 'people', 'memory', 'routine', 'reminders'].map(t => [t, db.prepare(`SELECT * FROM ${t}`).all()]))));
+app.delete('/api/data', (_, res) => { for (const t of ['prayer_logs', 'habit_logs', 'study_sessions', 'messages', 'chats', 'people', 'memory', 'reminders']) db.exec(`DELETE FROM ${t}`); setPref('chat', 0); newChat(); res.json({ ok: true }); });
 
 // ---------------------------------------------------------------- the assistant
 const kit = makeTools({ db, today, logPrayer, NAMES, pref, backups: path.join(ROOT, 'backups') });
@@ -141,8 +201,15 @@ app.post('/api/setup', async (req, res) => {
   models.install({ brain: want, onDone: k => { if (k === 'brain') { P.setEnv('LOCAL_MODEL', want); P.setEnv('BANGLA_MODEL', ''); warmUp(3); } else voice.warm(k); } }).catch(e => { models.state.error = e.message; models.state.running = false; });
   res.json({ ok: true });
 });
-app.get('/api/history', (_, res) => res.json(db.prepare('SELECT role,content FROM messages WHERE id>? ORDER BY id DESC LIMIT 30').all(+pref('chat_start', 0)).reverse()));
-app.post('/api/new-chat', (_, res) => { setPref('chat_start', db.prepare('SELECT COALESCE(MAX(id),0) n FROM messages').get().n); res.json({ ok: true }); });
+const shown = id => db.prepare("SELECT role,content FROM messages WHERE chat=? AND content<>'—' ORDER BY id DESC LIMIT 200").all(id).reverse();
+app.get('/api/history', (_, res) => res.json(shown(chatNow())));
+app.post('/api/new-chat', (_, res) => { newChat(); res.json({ ok: true }); });
+app.get('/api/chats', (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 80).replace(/[\\%_]/g, '\\$&');
+  res.json(db.prepare(`SELECT m.chat id, MAX(m.ts) last, COUNT(*) n, (SELECT substr(content,1,90) FROM messages WHERE chat=m.chat AND role='user' ORDER BY id LIMIT 1) title FROM messages m WHERE m.content<>'—' ${q ? "AND m.chat IN (SELECT chat FROM messages WHERE content LIKE ? ESCAPE '\\')" : ''} GROUP BY m.chat HAVING title IS NOT NULL ORDER BY MAX(m.id) DESC LIMIT 300`).all(...(q ? [`%${q}%`] : [])).map(c => ({ ...c, last: c.last.replace(' ', 'T') + 'Z', now: c.id === chatNow() })));
+});
+app.post('/api/chats/:id/open', (req, res) => { const id = +req.params.id; if (!db.prepare('SELECT 1 FROM messages WHERE chat=? LIMIT 1').get(id)) return res.status(404).json({ error: 'That chat is gone.' }); setPref('chat', id); res.json(shown(id)); });
+app.delete('/api/chats/:id', (req, res) => { const id = +req.params.id; db.prepare('DELETE FROM messages WHERE chat=?').run(id); if (id !== chatNow()) db.prepare('DELETE FROM chats WHERE id=?').run(id); res.json({ ok: true, now: id === chatNow() }); });
 
 // The parts that rarely change come first, so the offline model can reuse its work and answer faster.
 const OS = { darwin: 'a Mac (macOS)', win32: 'a Windows PC', linux: 'a Linux computer' }[process.platform] || 'a computer';
@@ -153,9 +220,12 @@ This computer is ${OS}.${appNames ? ' Installed apps include: ' + appNames + '.'
 HOW YOU WORK
 - First work out what the user really wants. For anything with several steps, do the steps one after another with your tools until the job is finished, then report the result.
 - If a tool can do it or find it out, call the tool NOW, in this reply. You cannot work later or in the background: never say "I'll do it", "in five minutes" or "I'll let you know". Either do it now or say you cannot.
-- Things you can really do: open apps and websites, find, read, write and edit files, make Word documents, set reminders, search the web, run commands. When asked to write something, write all of it yourself (if they ask for 15 lines, write 15 good lines). Do not save their request as the text.
+- Things you can really do: play music and videos (play_music, never just a search page), pause it or change it (control_music), draw pictures (draw), type in other apps, open and close apps, open websites, change the volume, take a screenshot, lock the computer, find, read, write and edit files, make Word documents, set reminders, search the web, run commands. When asked to write something, write all of it yourself (if they ask for 15 lines, write 15 good lines). Do not save their request as the text.
 - Requests continue from message to message. "Open it", "make it longer" or "do it" means the last thing you were working on. Edit that same file.
 - Speech is turned into text and can contain mistakes. Work out what they most likely meant from the sound and the situation. If you truly cannot tell, ask one short question.
+- You CAN draw: for a shape, object, logo or picture call draw at once, also in Adobe Illustrator. Never say you have no creative input. You CAN type in other apps (type_text) and press shortcuts (press_keys).
+- To message someone on Facebook or Messenger: call message_person with their name and the exact text. Never use open_website or type_text for that. In another app: open it, ask the user to open the right chat, then type_text with press_enter.
+- You cannot see the screen or click with the mouse. If a request needs that, do everything else first, then say in one sentence what is left. Your abilities have grown, so if you refused something earlier in this chat, try it now with a tool.
 - Never say something was done unless a tool result says so. If a tool fails, read the error, fix the cause and try another way. If it still fails, say so plainly.
 - To work on a document: find_files, then read_file, then act on what it really says.
 - Explanations, jokes, advice and writing: answer at once, without searching.
@@ -168,21 +238,22 @@ HOW YOU WORK
 
 HOW YOU SPEAK
 - Reply in the user's language: English or Bangla. Start with the answer. Be short for simple things, thorough for hard ones.
-- Think problems through step by step before giving the answer, and check it. If the user is wrong, say so kindly.
+- Sums, puzzles, dates and logic: work them out step by step, then check the result against every number and word in the question before you answer. If the question has a trap, notice it. If the user is wrong, say so kindly.
+- If you do not know something, or it is private or local (a person's number, a village match, a book you have never heard of), say plainly that you do not know. A confident guess is worse than "I don't know".
 - As a tutor, teach step by step and check understanding.
 - Be firm but kind about procrastination; never shame or pressure. You cannot see the screen or hear calls.
 
-WHAT YOU REMEMBER ABOUT THE USER
-${db.prepare('SELECT fact FROM memory ORDER BY id DESC LIMIT 80').all().map(m => '- ' + m.fact).join('\n') || '- nothing yet'}`;
+WHAT YOU KNOW ABOUT THE USER
+${aboutUser()}${db.prepare('SELECT fact FROM memory ORDER BY id DESC LIMIT 80').all().map(m => '- ' + m.fact).join('\n') || (aboutUser() ? '' : '- nothing yet')}`;
 
 const partOfDay = h => h < 4 ? 'at night (রাত)' : h < 6 ? 'before dawn (ভোর)' : h < 12 ? 'in the morning (সকাল)' : h < 16 ? 'in the afternoon (দুপুর)' : h < 18 ? 'in the late afternoon (বিকাল)' : h < 20 ? 'in the evening (সন্ধ্যা)' : 'at night (রাত)';
 const status = net => {
   const n = new Date(), hm = x => new Date(x).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), s = stats(), p = prayerTimes();
   const two = x => String(x).padStart(2, '0');
-  return `[Status, not written by the user. Now: ${n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} ${partOfDay(n.getHours())}, ${n.toLocaleDateString('en-GB', { weekday: 'long' })} ${n.getFullYear()}-${two(n.getMonth() + 1)}-${two(n.getDate())}T${hm(n)}. Internet: ${net}. Prayer times: ${NAMES.map(k => `${k} ${hm(p[k])}${s.prayers.includes(k) ? ' (done)' : ''}`).join(', ')}. Today: water ${s.water}, walks ${s.walks}, study ${s.studyMinutes} min. Routine: ${routines().map(r => `${r.time} ${r.title}${r.done ? ' (done)' : ''}`).join('; ') || 'none'}. Reminders: ${reminders().slice(0, 8).map(r => `${new Date(r.due).toLocaleString('en-GB')} ${r.text}`).join('; ') || 'none'}.]\n`;
+  return `[Status, not written by the user. Now: ${n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} ${partOfDay(n.getHours())}, ${n.toLocaleDateString('en-GB', { weekday: 'long' })} ${n.getFullYear()}-${two(n.getMonth() + 1)}-${two(n.getDate())}T${hm(n)}. Internet: ${net}. ${showPrayer() ? `Prayer times: ${NAMES.map(k => `${k} ${hm(p[k])}${s.prayers.includes(k) ? ' (done)' : ''}`).join(', ')}. ` : ''}Today: water ${s.water}, walks ${s.walks}, study ${s.studyMinutes} min. Routine: ${routines().map(r => `${r.time} ${r.title}${r.done ? ' (done)' : ''}`).join('; ') || 'none'}. Reminders: ${reminders().slice(0, 8).map(r => `${new Date(r.due).toLocaleString('en-GB')} ${r.text}`).join('; ') || 'none'}.]\n`;
 };
 function history() {
-  const all = db.prepare('SELECT id,role,content,acts FROM messages WHERE id>? ORDER BY id').all(+pref('chat_start', 0)).filter(m => m.content);
+  const all = db.prepare('SELECT id,role,content,acts FROM messages WHERE chat=? ORDER BY id').all(chatNow()).filter(m => m.content && (m.content !== '—' || m.acts));
   let h = all.slice(Math.max(0, Math.ceil((all.length - 24) / 12) * 12)); // moves in steps so the model's cache stays useful
   while (h.length > 1 && h.reduce((n, m) => n + m.content.length, 0) > 24000) h = h.slice(1);
   while (h[0]?.role === 'assistant') h = h.slice(1);
@@ -196,17 +267,37 @@ app.post('/api/approve', (req, res) => {
   if (!p || !isLocal(req)) return res.status(404).json({ error: 'no longer waiting' });
   p(req.body.ok === true); res.json({ ok: true });
 });
+// Music plays in the Heer window. Local files are streamed with a key that fits only that one file.
+const fileKey = id => crypto.createHmac('sha256', TOKEN).update('media' + id).digest('hex').slice(0, 32);
+const player = emit => m => emit({ music: m.list ? { ...m, list: m.list.map(x => x.file ? { ...x, k: fileKey(x.file) } : x) } : m });
+app.get('/media/:id', (req, res) => { const f = music.file(req.params.id); if (!f || req.query.k !== fileKey(req.params.id)) return res.status(404).end(); res.sendFile(f, { dotfiles: 'allow' }, e => e && !res.headersSent && res.status(404).end()); });
+app.post('/api/music/open', async (req, res) => { if (!isLocal(req) || !/^[\w-]{11}$/.test(req.body.id || '')) return res.status(400).json({ error: 'no' }); await openIn('https://www.youtube.com/watch?v=' + req.body.id).catch(() => {}); res.json({ ok: true }); });
+/** Shows a question on screen and waits for yes or no. */
+const asker = (emit, signal) => need => new Promise(done => {
+    const id = Math.random().toString(36).slice(2) + Date.now(), end = ok => { clearTimeout(timer); pending.delete(id); signal.removeEventListener('abort', no); emit({ approved: id }); done(ok); }, no = () => end(false), timer = setTimeout(no, 180000);
+  signal.addEventListener('abort', no); pending.set(id, end);
+  emit({ approve: { id, ...need, detail: need.detail.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, c => `[hidden character ${c.charCodeAt(0).toString(16)}]`) } });
+});
+/** The brain draws something that is not ready-made. It only writes the picture; nothing in it can run. */
+const artist = signal => async (what, simple) => {
+  const ready = art.picture(simple); if (ready) return art.picSvg(ready);
+  const cloud = mode() === 'cloud' && await online(), ask = extra => brain.ask({ brain: cloud ? 'cloud' : 'local', model: cloud ? undefined : brain_model, messages: [{ role: 'user', content: `Draw this as one SVG picture: ${what}\n\nRules: start with <svg viewBox="0 0 400 400"> and end with </svg>. Use 10 to 30 simple filled shapes (rect, circle, ellipse, polygon, path) in bright flat colors, like a clean clip-art icon. Draw big things first and details on top: every part must touch the part it belongs to. Center it and fill the space. Everything stays between 0 and 400. No text, no comments. Write only the SVG.${extra}` }], think: false, signal });
+  const brain_model = cloud ? null : await brain.localModel(); let err;
+  try { const w = (await brain.ask({ brain: cloud ? 'cloud' : 'local', model: brain_model || undefined, messages: [{ role: 'user', content: `Which one single thing should be drawn here? Answer with only its simplest English name, one or two words, no color: "${what}"` }], think: false, signal })).content.toLowerCase().replace(/[^a-z -]/g, '').replace(/^(a|an|the) /, '').trim(), p = !cloud && w && (art.known(w).shape ? { svg: art.svgOf(art.known(w).shape, '') } : art.picture(w)); if (p) return p.svg || art.picSvg(p); } catch (e) { if (signal.aborted) throw e; }
+  if (!cloud) for (const w of simple.split(' ')) if (w.length > 2 && !/^(big|old|new|top|red|hot|on|up|ok|cool|free|back|end|soon)$/.test(w)) { const p = art.picture(w); if (p) return art.picSvg(p); }
+  for (const extra of ['', ' Keep it short: at most 15 shapes, and close every tag.']) try { return art.cleanSvg((await ask(extra)).content); } catch (e) { if (signal.aborted) throw e; err = e; } throw err;
+};
 /** Runs a simple command straight away. Returns false when the brain should take it. */
-async function fast({ text, bn, emit, signal, acts }) {
-  const cmds = await quick.parse(text).catch(() => null); if (!cmds) return false;
-  const turn = { said: text, mac: true, web: true, urls: new Set(), signal };
-  for (const c of cmds) { emit({ step: (LABEL[c.tool] || (() => c.tool))(c.args).slice(0, 160) }); const r = await kit.run(c.tool, c.args, turn, async () => false); if (!r.ok) { emit({ step: r.text.slice(0, 160), bad: true }); return false; } acts.push({ name: c.tool, args: c.args, out: r.text }); }
-  emit({ d: quick.reply(cmds, bn) }); return true;
+async function fast({ text, bn, emit, signal, acts, playing }) {
+  const cmds = await quick.parse(text, playing).catch(() => null); if (!cmds) return false;
+  const turn = { said: text, mac: true, web: cmds.some(c => c.tool === 'play_music') ? await online() : true, urls: new Set(), signal, young: access() !== 'full', playing, music: player(emit), show: x => emit({ image: x }), pet: on => emit({ pet: on }), artist: artist(signal) }; let last = '';
+  for (const c of cmds) { emit({ step: (LABEL[c.tool] || (() => c.tool))(c.args).slice(0, 160) }); const r = await kit.run(c.tool, c.args, turn, ['type_text', 'press_keys', 'message_person'].includes(c.tool) ? asker(emit, signal) : async () => false); if (r.denied && ['type_text', 'press_keys', 'message_person'].includes(c.tool)) { emit({ d: bn ? 'ঠিক আছে, করলাম না।' : "Okay, I didn't do it." }); return true; } if (!r.ok && ['type_text', 'press_keys', 'message_person', 'draw'].includes(c.tool)) { acts.push({ name: c.tool, args: c.args, out: r.text }); emit({ d: r.text.replace(/^Error: /, '').replace(/Tell the user: /, '') }); return true; } if (!r.ok) { emit({ step: r.text.slice(0, 160), bad: true }); return false; } last = r.text; acts.push({ name: c.tool, args: c.args, out: r.text }); }
+  emit({ d: quick.reply(cmds, bn, last) }); return true;
 }
-const LABEL = { open_website: a => `Opening ${a.site}${a.query ? ': ' + a.query : ''}`, add_reminder: a => `Setting a reminder: ${a.text}`, trash_file: a => `Trash: ${path.basename(a.path || '')}`,  web_search: a => `Searching the web: ${a.query}`, read_webpage: a => `Reading ${a.url}`, weather: () => 'Checking the weather', find_files: a => `Looking for files: ${a.name}`, read_file: a => `Reading ${path.basename(a.path || '')}`, list_folder: a => `Looking in ${a.path}`, write_file: a => `Writing ${path.basename(a.path || '')}`, edit_file: a => `Editing ${path.basename(a.path || '')}`, run_command: () => 'Running a command', open_app: a => `Opening ${a.name}`, save_memory: a => `Remembering: ${a.fact}`, calculate: a => `Calculating ${a.expression}`, search_past_chats: () => 'Looking through past chats' };
+const LABEL = { message_person: a => a.cancel ? 'Cancelling the message' : a.ready ? 'Sending the message' : `Message to ${a.name || 'someone'}`, desktop_cat: a => String(a.show) === 'false' ? 'Hiding the cat' : 'Calling the cat', draw: a => `Drawing: ${a.what}`, type_text: a => `Typing in ${a.app || 'the window in front'}`, press_keys: a => `Pressing ${a.keys}`, play_music: a => `Finding music${a.query ? ': ' + a.query : ''}`, control_music: a => `Music: ${a.action}`, control_computer: a => a.action.replace(/_/g, ' '), close_app: a => `Closing ${a.name}`, open_website: a => `Opening ${a.site}${a.query ? ': ' + a.query : ''}`, add_reminder: a => `Setting a reminder: ${a.text}`, trash_file: a => `Trash: ${path.basename(a.path || '')}`,  web_search: a => `Searching the web: ${a.query}`, read_webpage: a => `Reading ${a.url}`, weather: () => 'Checking the weather', find_files: a => `Looking for files: ${a.name}`, read_file: a => `Reading ${path.basename(a.path || '')}`, list_folder: a => `Looking in ${a.path}`, write_file: a => `Writing ${path.basename(a.path || '')}`, edit_file: a => `Editing ${path.basename(a.path || '')}`, run_command: () => 'Running a command', open_app: a => `Opening ${a.name}`, save_memory: a => `Remembering: ${a.fact}`, calculate: a => `Calculating ${a.expression}`, search_past_chats: () => 'Looking through past chats' };
 
 // Does the message ask her to do something (English or Bangla)? Then a reply without any tool use is double-checked.
-const ACTION = /\b(open|launch|play|show|start|type|draw|trash|delete|remove|move|rename|save|create|make|write|edit|fix|correct|find|search|look up|google|remind|reminder|cancel|run|add|log|remember|forget|read|download|list|check|mark)\b|মনে করি|মনে করা|মনে রেখ|মনে রাখ|রিমাইন্ড|খোল|খুলে|মুছ|ডিলিট|সরাও|সরিয়ে|সরিয়ে|সেভ|সংরক্ষণ|তৈরি কর|বানাও|বানিয়ে|বানিয়ে|লিখে|লেখো|খুঁজ|খোঁজ|সার্চ|চালাও|চালু|যোগ কর|বাতিল|ঠিক কর|পড়ে শোন|দেখে বল|ফেলে দা|ফেলে দে|ফেলো|বন্ধ কর|পাঠাও|আবহাওয়া|আবহাওয়া|খবর|দাম কত|লিখ|এডিট|কারেক্ট|ওপেন|সার্চ|প্লে|বাজাও|ট্যাব|দেখাও|শুরু কর|লিখো|লেখ|বানা/i;
+const ACTION = /আঁক|\b(draw|sketch|press|send|sent|message|inbox|launch|play|pause|mute|louder|volume|screenshot|close|show|start|type|draw|trash|delete|remove|move|rename|save|create|make|write|edit|fix|correct|find|search|look up|google|remind|reminder|cancel|run|add|log|remember|forget|read|download|list|check|mark)\b|মনে করি|মনে করা|মনে রেখ|মনে রাখ|রিমাইন্ড|খোল|খুলে|মুছ|ডিলিট|সরাও|সরিয়ে|সরিয়ে|সেভ|সংরক্ষণ|তৈরি কর|বানাও|বানিয়ে|বানিয়ে|লিখে|লেখো|খুঁজ|খোঁজ|সার্চ|চালাও|চালু|যোগ কর|বাতিল|ঠিক কর|পড়ে শোন|দেখে বল|ফেলে দা|ফেলে দে|ফেলো|বন্ধ কর|প্লে|বাজাও|গান শোন|গান শুন|ভলিউম|স্ক্রিনশট|পাঠাও|আবহাওয়া|আবহাওয়া|খবর|দাম কত|লিখ|এডিট|কারেক্ট|ওপেন|সার্চ|প্লে|বাজাও|ট্যাব|দেখাও|শুরু কর|লিখো|লেখ|বানা/i;
 // Words that claim something was done, or promise to do it. Without a matching tool result they are false.
 export const CLAIM = new RegExp([
   "\\b(I['’]ve|I have|I) (just |now |successfully )*(moved|put|placed|deleted|removed|trashed|saved|created|made|written|wrote|opened|launched|set|added|scheduled|cancelled|canceled|sent|renamed|edited|updated|corrected|fixed|changed|remembered|noted|marked|logged)\\b",
@@ -224,6 +315,8 @@ const LATER = /\b(I['’]ll|I will|I can|let me|I'm going to|gonna) (just |also 
 // A question to answer, not a job to do.
 const ASKS = /^\W*(what|who|whom|whose|when|where|why|how|which|is|are|was|were|does|did|do i|do you|should|explain|tell me)\b|(কি|কী|কে|কেন|কোথায়|কোথায়|কখন|কিভাবে|কীভাবে|কত|কোনটা)(?![\u0980-\u09FF])/i;
 const MANY = /\b(and|then|also|after that)\b|,|;|এবং|তারপর|আর |ও /i;
+const HARD = t => { const n = (t.match(/[\d০-৯]+/g) || []).length; return n >= 2 && /\b(how (many|much|long|far|old)|what (is|was|time)|left|each|total|percent|discount|average|speed|cost|price|arrives?|when)\b|কত|কয়|কয়|বাকি|মোট|গড়|গড়/i.test(t) || /\b(solve|prove|puzzle|riddle|logic|equation|integral|derivative|probability|taller|older|shortest|which (one )?is (more|less|bigger|smaller|faster|heavier)|can we be sure|two days (before|after)|day (before|after) (yesterday|tomorrow))\b|ধাঁধা|সমীকরণ|প্রমাণ কর|সমাধান/i.test(t); };
+const QUICK = new Set(['message_person', 'open_app', 'open_website', 'close_app', 'control_computer', 'control_music', 'play_music']);
 const short = (v, n) => typeof v === 'string' && v.length > n ? v.slice(0, n) + ' [...]' : v;
 // How she talks out loud. Added to the end of the message, so the start of the prompt stays the same and is reused.
 const TALK = {
@@ -232,7 +325,7 @@ const TALK = {
 - One or two short sentences, then stop. Only say more if they ask you to explain something.
 - Say something real: answer, react to the actual point, or do the job. Never reply with only "Oh, okay" or "I see". Do not start with "Oh". Vary how you begin; most replies need no opening word at all.
 - If they are telling you something, listen: give a short thought about what they said, or ask one good question about it. Use contractions.
-- Never say "How can I help you" or "How can I assist you". Do not bring up his schedule, the date or prayer times unless they ask. Usually do not end with a question.
+- Never say "How can I help you" or "How can I assist you". Do not bring up their schedule, the date or prayer times unless they ask. Usually do not end with a question.
 - If they correct you, accept it lightly, fix it and move on. No long apology.
 - No lists, symbols or emojis. Say times the way people do, like "twenty past six".)`,
   bn: `
@@ -246,12 +339,12 @@ const TALK = {
 };
 const TYPED = `
 (বাংলায় লেখো, বাংলা অক্ষরে, কাছের বন্ধুর মতো সহজ চলিত ভাষায়। সবসময় "তুমি" বলো। রিপোর্ট, ফাইল, এক্সাম এসব ইংরেজি শব্দ স্বাভাবিকভাবে ব্যবহার করো। বইয়ের বা অফিসের ভাষা না। "কীভাবে সাহায্য করতে পারি" বলবে না। সে জিজ্ঞেস না করলে রুটিন বা নামাজের সময় বলবে না। ছোট কথায় ছোট উত্তর, বড় প্রশ্নে পুরো উত্তর।)`;
-async function answer({ text, voice, bn, remote, emit, signal, acts, cut }) {
-  const isOnline = await online(), turn = { said: text, mac: !remote, web: webOn() && isOnline, urls: new Set(), signal };
+async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cut }) {
+  const isOnline = await online(), turn = { said: text, mac: !remote, web: webOn() && isOnline, urls: new Set(), signal, young: access() !== 'full', playing, music: player(emit), show: x => emit({ image: x }), pet: on => emit({ pet: on }), artist: artist(signal) };
   const hist = history();
   for (const m of hist) if (m.role === 'user') for (const u of m.content.match(/https?:\/\/[^\s<>"')\]]+/g) || []) turn.urls.add(urlKey(u));
   let use = mode();
-  const tools = kit.list(turn);
+  const tools = kit.list(turn).filter(t => showPrayer() || (t.function?.name ?? t.name) !== 'log_prayer');
   const lang = bn ? 'bn' : 'en';
   const cutNote = !cut ? '' : `[The user cut in while you were talking. They heard only: "${cut}". Answer what they say now, and do not repeat the rest.]\n`;
   const keepEn = !bn && hist.some(m => /[\u0980-\u09FF]/.test(m.content)) ? '\n(This message is in English, so answer in English, unless it asks for another language.)' : ''; // older Bangla messages must not decide
@@ -275,21 +368,21 @@ async function answer({ text, voice, bn, remote, emit, signal, acts, cut }) {
   }
   let full = '', started = false; const seen = new Map(), notes = [];
   const onText = t => { if (!started && full) t = '\n\n' + t; started = true; full += t; emit({ d: t }); };
-  const approve = need => new Promise(done => {
-    const id = Math.random().toString(36).slice(2) + Date.now(), end = ok => { clearTimeout(timer); pending.delete(id); signal.removeEventListener('abort', no); emit({ approved: id }); done(ok); }, no = () => end(false), timer = setTimeout(no, 180000);
-    signal.addEventListener('abort', no); pending.set(id, end);
-    emit({ approve: { id, ...need, detail: need.detail.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, c => `[hidden character ${c.charCodeAt(0).toString(16)}]`) } });
-  });
+  const approve = asker(emit, signal);
 
   const nudge = (said, note) => { emit({ step: 'Checking' }); msgs.push({ role: 'assistant', content: said || '...' }, { role: 'user', content: `[Automatic check, not written by the user: ${note}]` }); };
   const NOTHING = 'you have called no tool, so NOTHING has been done yet. If my last message needs something done or looked up, call the right tool now. If it truly needs no tool, answer it again and do not claim that you did or will do anything.';
   const retract = () => { full = ''; started = false; emit({ reset: true }); };
   const asked = wants, falseClaim = t => asked && t.length < 250 && CLAIM.test(t); // a long reply (a poem, an explanation) is itself the work
+  const simple = wants && text.length < 160 && !/\b(write|essay|letter|edit|fix|correct|summar|explain|plan|compare|code|file|folder|document|report|rename|move|delete|trash)|লিখে|লেখো|রচনা|ফাইল|ফোল্ডার|ঠিক কর|রিপোর্ট|ডিলিট|মুছ/i.test(text); // a short order is done at once, without long thinking
+  // Sums, puzzles and "why" need a moment of thought, also in a spoken talk. Small talk does not.
+  const hard = HARD(text), chat = !hard && !wants && text.length < 60 && !/\?|\b(explain|write|code|solve|prove|compare|translate)\b/i.test(text);
+  const began = Date.now(), failed = new Map(); let fails = 0, enough = false; // the same thing is not tried again and again
   let checkedNone = false, checkedAll = false, kept = '', keptActs = 0;
   for (let step = 0; step < 14; step++) {
     started = false; let r, heldText = '';
     const hold = use === 'local' && (wants || voice || !!writer || acts.length > 0); // see the whole step before showing any of it
-    const go = b => brain.ask({ brain: b, model: local, messages: msgs, tools: step < 13 ? tools : undefined, known: kit.names, think: voice ? checkedNone || (wants && acts.length > 0 && acts.some(a => /^Error/.test(a.out))) : true, onStats: s => speed({ step: 'think', ...s }), signal, onText: hold ? t => { heldText += t; } : onText, onThinking: () => emit({ step: 'Thinking' }), stopAtText: !!writer && !wants && !acts.length && b === 'local' });
+    const go = b => brain.ask({ brain: b, model: local, messages: msgs, tools: step < 13 ? tools : undefined, known: kit.names, think: hard && !acts.length && !simple ? true : voice || simple || chat ? fails === 1 : true, onStats: s => speed({ step: 'think', ...s }), signal, onText: hold ? t => { heldText += t; } : onText, onThinking: () => emit({ step: 'Thinking' }), stopAtText: !!writer && !wants && !acts.length && b === 'local' });
     try { r = await go(use); }
     catch (e) {
       if (use !== 'cloud' || started || signal.aborted) throw e;
@@ -297,11 +390,13 @@ async function answer({ text, voice, bn, remote, emit, signal, acts, cut }) {
       emit({ step: `Online brain unavailable (${String(e.message).slice(0, 80)}). Using the offline one.` });
       r = await brain.ask({ brain: 'local', model: m, messages: msgs, tools, known: kit.names, think: !voice, signal, onText });
     }
+    if (r.calls.length && enough) { if (heldText && !CLAIM.test(heldText)) onText(heldText); break; }
     if (!r.calls.length) {
       if (use === 'local') {
         if (!acts.length && !checkedNone && (wants || DONE.test(r.content) || (voice && LATER.test(r.content) && !/\?\s*$/.test(r.content)))) { checkedNone = true; wants = true; kept = DONE.test(r.content) || LATER.test(r.content) || falseClaim(r.content) ? '' : r.content; keptActs = 0; // a real answer to a question stays if there was nothing to do
           if (full) retract(); let en = '';
-          if (bn && !writer) try { en = (await brain.ask({ brain: 'local', model: local, think: false, signal, messages: [{ role: 'user', content: `Translate this spoken Bangla request into one clear English instruction. It came from speech recognition, so fix obvious mistakes. Output only the instruction.\n\n${text}` }] })).content.trim(); } catch {}
+          // Asked at the end of the same conversation, so the model does not have to read everything again.
+          if (bn && !writer) try { const x = await brain.ask({ brain: 'local', model: local, tools, known: kit.names, think: false, signal, messages: [...msgs, { role: 'assistant', content: r.content || '...' }, { role: 'user', content: `[Automatic step, not written by the user. Do not call a tool yet. My last message came from speech recognition: "${text.slice(0, 600)}". Write what I am asking you to do as one clear English instruction, with obvious hearing mistakes fixed. Output only that sentence.]` }] }); if (!x.calls.length) en = x.content.trim(); } catch (e) { if (signal.aborted) throw e; }
           nudge(r.content, NOTHING + (en ? ` In English my message means: "${en.slice(0, 600)}". Answer in Bangla afterwards.` : '')); continue; }
         if (acts.length && !checkedAll && ((!voice && MANY.test(text)) || /\b(I['’]ll|I will|let me|shortly)\b/i.test(r.content))) { checkedAll = true; kept = LATER.test(r.content) || /\b(I['’]ll|I will|let me|shortly)\b/i.test(r.content) ? '' : r.content; keptActs = acts.length; nudge(r.content, `so far only these tools were used: ${acts.map(a => a.name).join(', ')}. Compare that with every part of my last message. If any part is not done, call its tool now. If all is done, write only your answer to me, in your normal friendly way. Do not mention this check, the tools, or a list of steps. Do not promise to do something later.`); continue; }
       }
@@ -319,8 +414,13 @@ async function answer({ text, voice, bn, remote, emit, signal, acts, cut }) {
       if (!out.ok) emit({ step: out.denied ? 'You said no' : out.text.slice(0, 160), bad: true });
       notes.push(`${c.name}: ${out.text}`);
       acts.push({ name: c.name, args: Object.fromEntries(Object.entries(c.args || {}).map(([k, v]) => [k, short(v, 300)])), out: short(out.text, 400) });
-      msgs.push({ role: 'tool', id: c.id, name: c.name, content: out.text });
+      if (!out.ok && !out.denied) { fails++; failed.set(c.name, (failed.get(c.name) || 0) + 1); }
+      if (out.denied && voice) { onText(bn ? 'ঠিক আছে, করলাম না।' : "Okay, I didn't do it."); return full; }
+      if (!enough && (failed.get(c.name) >= 2 || (voice && Date.now() - began > 25000))) enough = true;
+      msgs.push({ role: 'tool', id: c.id, name: c.name, content: out.text + (enough ? '\n[Stop here. Do not call any more tools. In one short sentence tell the user what worked and what did not.]' : '') });
     }
+    // One simple job, done: say so at once instead of thinking about it again.
+    if (use === 'local' && !writer && !MANY.test(text) && r.calls.every(c => QUICK.has(c.name)) && acts.length === r.calls.length && acts.every(a => !/^Error|^The user said NO/.test(a.out))) { onText(quick.reply(r.calls.map(c => ({ tool: c.name, args: c.args || {} })), bn, acts.at(-1).out)); break; }
   }
   if (writer && !full) {
     started = false;
@@ -344,17 +444,17 @@ app.post('/api/chat', async (req, res) => {
   // One turn at a time: when she is cut off, the stopped turn is written down before the new one starts.
   const before = lastTurn; let finished; lastTurn = new Promise(r => { finished = r; }); await Promise.race([before, new Promise(r => setTimeout(r, 5000))]);
   const cut = typeof req.body.interrupted === 'string' ? req.body.interrupted.slice(0, 1500).trim() : null;
-  if (cut != null) { const l = db.prepare('SELECT id,role FROM messages ORDER BY id DESC LIMIT 1').get(); if (l?.role === 'assistant') db.prepare('UPDATE messages SET content=? WHERE id=?').run(cut ? cut + ' —' : '—', l.id); }
+  if (cut != null) { const l = db.prepare('SELECT id,role FROM messages WHERE chat=? ORDER BY id DESC LIMIT 1').get(chatNow()); if (l?.role === 'assistant') db.prepare('UPDATE messages SET content=? WHERE id=?').run(cut ? cut + ' —' : '—', l.id); }
   // They paused, she started to think, and they went on: treat both parts as one message.
-  let joined = ''; if (req.body.more) { const l = db.prepare('SELECT id,role,content,acts FROM messages ORDER BY id DESC LIMIT 2').all(); const u = l.find(m => m.role === 'user'); if (u && !l.some(m => m.acts)) { joined = u.content + ' '; for (const m of l) if (m.id >= u.id) db.prepare('DELETE FROM messages WHERE id=?').run(m.id); } }
+  let joined = ''; if (req.body.more) { const l = db.prepare('SELECT id,role,content,acts FROM messages WHERE chat=? ORDER BY id DESC LIMIT 2').all(chatNow()); const u = l.find(m => m.role === 'user'); if (u && !l.some(m => m.acts)) { joined = u.content + ' '; for (const m of l) if (m.id >= u.id) db.prepare('DELETE FROM messages WHERE id=?').run(m.id); } }
   const acts = [], save = (role, c) => db.prepare('INSERT INTO messages(role,content,acts) VALUES(?,?,?)').run(role, c, role === 'assistant' && acts.length ? JSON.stringify(acts) : null);
   let said = '';
   try {
     save('user', joined + text);
     const bn = req.body.voice && ['en', 'bn'].includes(req.body.lang) ? req.body.lang === 'bn' : /[\u0980-\u09FF]/.test(text);
     const send = o => { if (o.d) said += o.d; if (o.reset) said = ''; emit(o); };
-    if (isLocal(req) && await fast({ text: joined + text, bn, emit: send, signal: ac.signal, acts })) { /* done at once */ }
-    else said = await answer({ text: joined + text, voice: !!req.body.voice, bn, remote: !isLocal(req), signal: ac.signal, acts, cut, emit: send });
+    if (isLocal(req) && await fast({ text: joined + text, bn, emit: send, signal: ac.signal, acts, playing: !!req.body.playing })) { /* done at once */ }
+    else said = await answer({ text: joined + text, voice: !!req.body.voice, bn, remote: !isLocal(req), signal: ac.signal, acts, cut, playing: !!req.body.playing, emit: send });
     save('assistant', said); emit({ done: true, ...snapshot() });
   } catch (e) {
     if (said || acts.length) save('assistant', (said || '(stopped)') + ' …');
@@ -367,5 +467,6 @@ const port = +process.env.PORT || 43117, host = process.env.HOST || '127.0.0.1';
 app.listen(port, host, () => { console.log(`Heer is running on http://localhost:${port}`); process.send?.({ port }); });
 voice.warm();
 // Load the offline model early so the first answer is quick.
+let warmAt = 0; app.post('/api/warm', (_, res) => { res.json({ ok: true }); if (mode() === 'local' && Date.now() - warmAt > 24e4 && Date.now() - lastThought > 24e4) { warmAt = Date.now(); warmUp(0); } }); // the user starts to type: get ready
 const warmUp = async (left = 40) => { try { await brain.ask({ brain: 'local', model: await brain.localModel(), messages: [{ role: 'system', content: system() }, { role: 'user', content: 'hi' }], tools: kit.list({ mac: true, web: webOn() && await online() }), stopAtText: true, think: false, onStats: s => speed({ step: 'warm', ...s }) }); } catch { if (left) setTimeout(warmUp, 3000, left - 1); } };
 if (mode() === 'local') setTimeout(warmUp, 1500);

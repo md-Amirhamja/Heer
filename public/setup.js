@@ -12,7 +12,7 @@ async function setupUi(quiet) {
   if (items.length) h += items.map(i => row(i.title, i.ok ? 'Ready' : i.total ? `${GB(i.done)} of ${GB(i.total)}` : 'Waiting', i.ok, i.ok ? 100 : i.total ? Math.min(99, 100 * i.done / i.total) : 0)).join('');
   else h += row(`Offline brain (${s.suggested}, fits ${s.memory} GB of memory)`, s.brain ? 'Ready' : { 'gemma4:26b': '18.7 GB', 'gemma4:e4b-it-qat': '6.1 GB' }[s.suggested] || '4.6 GB', s.brain) + row('Hearing Bangla and English', s.speech ? 'Ready' : '0.9 GB', s.speech) + row('Offline English voice', s.voice ? 'Ready' : '0.2 GB', s.voice);
   if (s.error) h += `<p class="note" style="color:#ffb086">${esc(s.error)} Press Download to go on where it stopped.</p>`;
-  else if (s.brain && s.speech && s.voice) h += '<p class="note">Everything is ready. Say "Hey Heer", or press <b>Talk to her</b>.</p>';
+  else if (s.brain && s.speech && s.voice) h += '<p class="note">Everything is ready. Say "Hey Heer", or press the microphone in the chat box.</p>';
   else if (!s.running) h += '<p class="note">This is downloaded once. After that she works without internet.</p>';
   $('sub').innerHTML = h; const busyNow = Object.keys(s.items || {}).length && s.running && items.some(i => !i.ok);
   $('sug').hidden = busyNow || (s.brain && s.speech && s.voice); $('sug').textContent = s.ollama ? 'Download' : 'Download hearing and voice'; $('sug').onclick = async () => { $('sug').hidden = true; await api('setup', { brain: s.ollama }); suT = setTimeout(setupUi, 400); };
@@ -22,7 +22,7 @@ $('ss').onclick = () => setupUi(); $('sux').onclick = () => { clearTimeout(suT);
 let PV = [];
 async function brainBox() {
   await brainUi(); PV = PV.length ? PV : await api('providers'); openBox('cb', true);
-  $('cbn').innerHTML = `<p style="margin:0">${B.mode === 'cloud' ? `Now using <b>${esc(B.cloud.name)}</b> (${esc(B.cloud.model)}), online.` : `Now using the <b>private offline brain</b>${B.local ? ` (${esc(B.local)})` : ''}.`}</p><p class="note">An online brain is much smarter, for hard questions, long writing and code. With it on, your messages, what she remembers about you, and files she reads for you go to that company.</p>`;
+  $('cbn').innerHTML = `<p style="margin:0">${B.mode === 'cloud' ? `Now using <b>${esc(B.cloud.name)}</b> (${esc(B.cloud.model)}), online.` : `Now using the <b>private offline brain</b>${B.local ? ` (${esc(B.local)})` : ''}.`}</p><p class="note">An online brain is much smarter, for hard questions, long writing and code. With it on, your messages, what you told her in "About me", what she remembers about you, and files she reads for you go to that company.</p>`;
   $('cbs').innerHTML = PV.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join(''); $('cbs').value = B.cloud ? B.cloud.id : 'gemini'; $('cbk').value = ''; $('cbmr').hidden = true; hint();
 }
 function hint(t) {

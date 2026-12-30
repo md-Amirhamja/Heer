@@ -1,7 +1,7 @@
 {
  "name": "heer",
  "productName": "Heer",
- "version": "1.0.0",
+ "version": "1.1.0",
  "description": "Heer, a private AI assistant that talks Bangla and English and lives on your own computer",
  "author": "Amir",
  "license": "MIT",
@@ -52,6 +52,7 @@
    "public/**",
    "package.json",
    "CREDITS.txt",
+   "pictures.json",
    "node_modules/**",
    "!node_modules/onnxruntime-web/dist/*{webgl,webgpu,jsep,jspi,asyncify,all}*",
    "!node_modules/onnxruntime-web/dist/*.map",
@@ -91,6 +92,7 @@
    "hardenedRuntime": false,
    "gatekeeperAssess": false,
    "extendInfo": {
+    "NSAppleEventsUsageDescription": "Heer draws, types and changes settings in other apps when you ask for it.",
     "NSMicrophoneUsageDescription": "Heer listens so that you can talk to her. Your voice stays on this computer.",
     "NSRemovableVolumesUsageDescription": "Heer opens and saves the files you ask for.",
     "NSDesktopFolderUsageDescription": "Heer opens and saves the files you ask for.",

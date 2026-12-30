@@ -6,6 +6,11 @@ import path from 'path';
 import dns from 'dns/promises';
 import net from 'net';
 import { execFile, spawn } from 'child_process';
+import * as music from './media.js';
+import * as system from './system.js';
+import * as art from './draw.js';
+import * as hands from './hands.js';
+import * as message from './message.js';
 import { apps, findApp, openApp, openIn, openPath, ps, site } from './apps.js';
 
 const HOME = fs.realpathSync(os.homedir()), MAC = process.platform === 'darwin', WIN = process.platform === 'win32';
@@ -55,6 +60,12 @@ export async function toDocx(text) {
   return d.Packer.toBuffer(new d.Document({ creator: 'Heer', styles: { default: { document: { run: { font: { ascii: 'Calibri', hAnsi: 'Calibri', cs: 'Nirmala UI' }, size: 23 } } } }, sections: [{ children: kids }] }));
 }
 
+// With full access these run without asking. Deleting, commands, programs, unknown links and anything that can run as a program always ask.
+const RUNS = /\.(app|command|sh|bash|zsh|fish|tool|pkg|dmg|jar|workflow|scpt|scptd|applescript|terminal|py|pyw|rb|pl|php|exe|msi|com|bat|cmd|ps1|psm1|vbs|vbe|js|mjs|cjs|jse|wsf|hta|reg|scr|lnk|url|webloc|inetloc|desktop|service|plist|appimage|deb|rpm|docm|xlsm|pptm)$/i;
+const everyday = (name, a) => {
+  if (!['write_file', 'edit_file', 'move_file'].includes(name)) return false;
+  return [a.path, a.from, a.to].filter(Boolean).every(p => { const f = safePath(p); if (RUNS.test(f)) return false; try { const s = fs.statSync(f); return s.isDirectory() ? !/^(\/Volumes\/[^/]+|[A-Z]:\\)$/i.test(f) && path.dirname(f) !== HOME : WIN || !(s.mode & 0o111) || /^\/(Volumes|media|mnt|run)/.test(f); } catch { return true; } });
+};
 const toTrash = async f => (await import('trash')).default(f, { glob: false });
 function backup(f, dir) { fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync(f, path.join(dir, Date.now() + '-' + path.basename(f))); }
 
@@ -101,6 +112,7 @@ export function calculate(x) {
 const S = (description, extra) => ({ type: 'string', description, ...extra });
 const mine = new Set(); // Word files she made herself may be rewritten
 export function makeTools({ db, today, logPrayer, NAMES, pref, backups }) {
+  const people = message.make(db);
   const like = (table, col, q) => {
     const words = lower(q).split(/\s+/).filter(w => w.length > 1).slice(0, 8);
     return db.prepare(`SELECT * FROM ${table}`).all().map(r => ({ r, n: words.filter(w => lower(r[col] || '').includes(w)).length })).filter(x => x.n).sort((a, b) => b.n - a.n || b.r.id - a.r.id).map(x => x.r);
@@ -119,10 +131,33 @@ export function makeTools({ db, today, logPrayer, NAMES, pref, backups }) {
     { name: 'search_past_chats', desc: 'Search older conversations with the user.', p: { words: S('a few keywords') }, run: a => like('messages', 'content', a.words).slice(0, 6).map(m => `[${m.ts} UTC] ${m.role}: ${clip(m.content, 400)}`).join('\n') || 'Nothing found.' },
     { name: 'calculate', desc: 'Exact arithmetic. Use for any maths with numbers.', p: { expression: S('e.g. (1250*3)/7') }, run: a => calculate(a.expression) },
     // ---- this computer
-    { kind: 'mac', name: 'open_app', desc: 'Open an application by its everyday name, e.g. Chrome, Word, browser, calculator.', p: { name: S('') }, run: async a => { const x = await findApp(a.name); if (!x) throw new Error(`No app like "${a.name}" is installed. Similar ones: ${(await apps()).map(y => y.name).filter(n => lower(n)[0] === lower(a.name)[0]).slice(0, 6).join(', ') || 'none'}.`); await openApp(x); return `Opened ${x.name}.`; } },
+    { name: 'play_music', desc: 'Play a song, music or video NOW in the Heer player. Use this for every request to play or listen to something; opening a search page does not play anything.', p: { query: S('song, singer or mood; empty for any music'), which: { type: 'number', description: '1, 2, 3... = that result of the last search' }, browser: S('only if the user named a browser'), mine: { type: 'boolean', description: 'true = music files on this computer' } }, opt: ['query', 'which', 'browser', 'mine'],
+      run: async (a, t) => { const online = t.web, s = await music.find({ query: a.query || '', which: +a.which || 0, mine: a.mine === true || a.mine === 'true' }, { online, signal: t.signal }), x = s.list[s.at], name = music.short(x.title);
+        if (x.id && s.only && !a.browser) { await openIn('https://www.youtube.com/watch?v=' + x.id); return `Playing "${name}" on YouTube in the browser, because its owner does not let other apps play it. You cannot pause it from here.`; }
+        if (a.browser && x.id) { const b = await findApp(a.browser); if (!b) throw new Error(`${a.browser} is not installed. Leave browser empty.`); await openIn('https://www.youtube.com/watch?v=' + x.id, b); return `Playing "${name}" on YouTube in ${b.name}. You cannot pause it from here.`; }
+        if (!t.music) throw new Error('The player is not available here.'); t.music({ list: s.list.map(y => ({ ...y, title: music.short(y.title) })), at: s.at, any: !!s.any }); return `Playing "${name}"${x.by ? ' by ' + x.by : ''} in the Heer player.`; } },
+    { name: 'control_music', desc: 'Control the music that is playing in the Heer player.', p: { action: S('', { enum: ['pause', 'resume', 'stop', 'next', 'previous', 'louder', 'quieter'] }) }, run: (a, t) => { if (!t.playing || !t.music) throw new Error('Nothing is playing in the Heer player. Music in a browser window can only be stopped there.'); t.music({ do: a.action }); return `Music: ${a.action}.`; } },
+    { kind: 'mac', name: 'control_computer', desc: 'Control this computer: sound volume, screenshot, dark or light mode, lock, sleep, restart, shut down.', p: { action: S('', { enum: system.ACTIONS }), value: { type: 'number', description: '0-100, only for set_volume' } }, opt: ['value'], confirm: a => system.ASK[a.action] ? { title: system.ASK[a.action], detail: 'Save your work first.' } : null, run: a => system.control(a.action, a.value) },
+    { kind: 'mac', name: 'draw', desc: 'Draw a picture, shape, logo or poster NOW as real vector art, in Adobe Illustrator or another drawing app, or on the Heer screen. Only say what to draw; the drawing is made for you.', p: { what: S('e.g. "red car", "school bus in front of a school", "random shape", or "blank page" for a new page'), app: S('the drawing app, if the user named one') }, opt: ['app'],
+      run: async (a, t) => { const blank = /^(?:a )?(?:new |blank |empty )*(?:page|document|artboard|canvas|file)$/i.test(a.what.trim()), k = art.known(a.what); let app = null;
+        if (a.app) { app = await findApp(a.app); if (!app || app.browser) throw new Error(`${a.app} is not installed. Leave app empty to draw in Heer.`); }
+        const svg = blank ? '' : k.shape ? art.svgOf(k.shape, k.color) : await t.artist(a.what.slice(0, 300), k.rest), name = blank ? 'page' : [k.color, k.shape || k.rest || a.what].filter(Boolean).join(' '), r = await art.place(svg, name, app);
+        if (!r.where && t.show) t.show({ svg, name }); return blank ? `Made a new page in ${r.where}.` : `Drew "${name}" ${r.where ? 'in ' + r.where : 'on the Heer screen'}. Saved as ${nice(r.file)}.`; } },
+    { kind: 'mac', name: 'type_text', desc: 'Type text into another app or web page that is open, at the cursor. Use press_enter to send a message.', p: { text: S('exactly what to type'), app: S('app name; empty = the window in front'), press_enter: { type: 'boolean', description: 'true to send it or start a new line' } }, opt: ['app', 'press_enter'],
+      confirm: (a, t) => { const plain = s => lower(String(s)).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(), theirs = plain(a.text) && plain(t.said || '').includes(plain(a.text)); return pref('access', 'ask') === 'full' && !t.young && theirs ? null : { title: `Type this in ${a.app || 'the window in front'}${String(a.press_enter) === 'true' ? ' and press Enter to send it' : ''}?`, detail: a.text }; },
+      run: async a => { if (a.app && /^(facebook|messenger|youtube|instagram|gmail|google|twitter|linkedin|whatsapp web)$/i.test(a.app) && !(await findApp(a.app))) a = { ...a, app: '' }; /* a website: type where the user is */ const x = a.app ? await findApp(a.app) : null; if (a.app && (!x || x.browser)) throw new Error('I cannot find that app. Leave app empty to use the window in front.'); const send = String(a.press_enter) === 'true', w = await hands.type(x?.name, a.text, send); return `Typed it in ${w}${send ? ' and pressed Enter' : ''}.`; } },
+    { kind: 'mac', name: 'message_person', desc: 'Send a Facebook or Messenger message to a person. Use this for every request to message, text or inbox somebody; it opens the browser and finds the person itself. After the user says they opened the right person, call it with only ready=true.', p: { name: S('who, as the user said it'), text: S('exactly what to write, in the words of the user'), browser: S('only if the user named one'), ready: { type: 'boolean', description: 'true when the user says to send the waiting message now' }, cancel: { type: 'boolean' }, again: { type: 'boolean' } }, opt: ['name', 'text', 'browser', 'ready', 'cancel', 'again'],
+      confirm: (a, t) => { a.ready = String(a.ready) === 'true'; a.cancel = String(a.cancel) === 'true'; const plain = s => lower(String(s || '')).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim(), theirs = !!plain(a.text) && plain(t.said || '').includes(plain(a.text)); if (a.ready && !/send|sent|sand|open|click|yes|ok|do|go|sure|done|him|her|হ্যাঁ|হা|জি|ওকে|ঠিক|কর|দাও|সেন্ড|সেন্ট|পাঠা|খুল|ক্লিক/i.test(t.said || '')) { const w = message.waiting(); return w ? { title: `Send this to ${w.name}?`, detail: w.text } : null; } return people.confirm(a, theirs && pref('access', 'ask') === 'full' && !t.young); },
+      run: a => people.run(a) },
+    { kind: 'mac', name: 'press_keys', desc: 'Press a keyboard shortcut in another app, e.g. cmd+s to save, cmd+z to undo, cmd+n for new, enter.', p: { keys: S('e.g. cmd+s'), app: S('app name; empty = the window in front') }, opt: ['app'],
+      confirm: (a, t) => { hands.combo(a.keys); return hands.harmless(a.keys) || (pref('access', 'ask') === 'full' && !t.young && /^(enter|return)$/i.test(a.keys) && /enter|send|পাঠা|এন্টার/i.test(t.said || '')) ? null : { title: `Press these keys in ${a.app || 'the window in front'}?`, detail: a.keys }; },
+      run: async a => { const x = a.app ? await findApp(a.app) : null; if (a.app && (!x || x.browser)) throw new Error('I cannot find that app.'); return `Pressed ${a.keys} in ${await hands.press(x?.name, a.keys)}.`; } },
+    { kind: 'mac', name: 'desktop_cat', desc: 'Show, hide or resize the little glowing cat (the pet) on the desktop.', p: { show: { type: 'boolean', description: 'true = show, false = hide' }, size: S('only to change her size', { enum: ['bigger', 'smaller', 'small', 'medium', 'big'] }) }, opt: ['show', 'size'], run: (a, t) => { if (!t.pet) throw new Error('The cat lives only in the Heer app.'); if (['bigger', 'smaller', 'small', 'medium', 'big'].includes(a.size)) { t.pet(a.size); return 'Changed the size of the cat.'; } const on = String(a.show) !== 'false'; t.pet(on); return on ? 'The cat is on the desktop.' : 'The cat is hidden.'; } },
+    { kind: 'mac', name: 'close_app', desc: 'Close an application.', p: { name: S('') }, run: async a => { const x = await findApp(a.name); if (!x || x.browser) throw new Error('Give the name of the app to close.'); return system.closeApp(x); } },
+    { kind: 'mac', name: 'open_app', desc: 'Open an application by its everyday name, e.g. Chrome, Word, browser, calculator.', p: { name: S('') }, run: async a => { const x = await findApp(a.name); if (!x) throw new Error(`No app like "${a.name}" is installed. Similar ones: ${(await apps()).map(y => y.name).filter(n => lower(n)[0] === lower(a.name)[0]).slice(0, 6).join(', ') || 'none'}.`); await openApp(x); art.noteApp(x); return `Opened ${x.name}.`; } },
     { kind: 'mac', name: 'open_website', desc: 'Open a website or a new browser tab, e.g. facebook, youtube, gmail, bbc.com. To search, give the query too.', p: { site: S('site name or address; "google" for an empty tab'), query: S('what to search for there, if anything'), browser: S('only if the user named one, e.g. Chrome') }, opt: ['query', 'browser'],
       confirm: (a, t) => { const s = site(a.site, a.query); return s.known || t.urls.has(urlKey(s.url)) || (s.bare && lower(t.said || '').includes(s.bare)) ? null : { title: 'Open this web address?', detail: s.url }; },
-      run: async a => { const s = site(a.site, a.query), b = a.browser ? await findApp(a.browser) : null; if (a.browser && !b) throw new Error(`${a.browser} is not installed. Leave browser empty to use the normal one.`); await openIn(s.url, b); return `Opened ${s.label} in ${b ? b.name : 'the browser'}.`; } },
+      run: async a => { const s = site(a.site, a.query), b = a.browser ? await findApp(a.browser) : null; if (a.browser && !b) throw new Error(`${a.browser} is not installed. Leave browser empty to use the normal one.`); await openIn(s.url, b); if (a.query && /youtube/i.test(a.site)) Object.assign(music.state, { q: a.query, list: [], at: 0, t: Date.now() }); return `Opened ${s.label} in ${b ? b.name : 'the browser'}.`; } },
     { kind: 'mac', name: 'open_item', desc: 'Open a file or folder on screen.', p: { target: S('full path') },
       confirm: a => { const f = mustExist(a.target), s = fs.statSync(f); return /\.(app|command|sh|tool|pkg|dmg|jar|workflow|scpt|terminal|py|exe|msi|bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta|reg|scr|lnk|url|desktop|appimage|deb|rpm)$/i.test(f) || (!WIN && s.isFile() && s.mode & 0o111) ? { title: 'Open this program?', detail: f } : null; },
       run: async a => { const f = mustExist(a.target); await openPath(f); return `Opened ${nice(f)}.`; } },
@@ -181,7 +216,7 @@ export function makeTools({ db, today, logPrayer, NAMES, pref, backups }) {
           if (t.p[k].type === 'string') { if (typeof args[k] === 'object') throw new Error(`"${k}" must be text.`); args[k] = String(args[k]); }
         }
         const need = await t.confirm?.(args, turn);
-        if (need && !(await approve(need))) return { ok: false, denied: true, text: 'The user said NO to this. Do not try it again or work around it. Ask what they would like instead.' };
+        if (need && !(pref('access', 'ask') === 'full' && !turn.young && everyday(name, args)) && !(await approve(need))) return { ok: false, denied: true, text: 'The user said NO to this. Do not try it again or work around it. Ask what they would like instead.' };
         return { ok: true, text: String(await t.run(args, turn)) };
       } catch (e) { return { ok: false, text: 'Error: ' + e.message }; }
     },

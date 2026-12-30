@@ -116,6 +116,7 @@ async function understand(chunks, was) {
     if (rest === null || coOn) return;
     lang = langMode === 'auto' ? (rest ? h.lang : lang) : langMode; keep('lang', lang); show(true);
     if (busy) { player.add(any(SAY.work[lang])); return; }
+    if (rest && Music.on && rest.split(' ').length === 1) return reply(rest);
     if (rest.split(' ').length > 1) return reply(called(t.replace(/^[^,.!?।]*[,.!?।]\s*/, '')) === null && /^[^,.!?।]{1,14}[,.!?।]/.test(t) ? t.replace(/^[^,.!?।]*[,.!?।]\s*/, '') : rest);
     return ack();
   }
@@ -142,7 +143,7 @@ async function reply(text, more) {
   const interrupted = cutAt; cutAt = null; let begun = false, over = false; const l = lang; spoke = false;
   const small = setTimeout(() => { if (my === turn && !begun && !player.busy && Math.random() < .5) player.add(any(SAY.hmm[l]), true); }, 1500);
   const b = breaths(x => { begun = true; if (my === turn) { spoke = true; player.add(x); } });
-  const finish = () => { if (my === turn && over && !player.busy) listenNow(); else if (my === turn && !over && !hearing) setSt('thinking'); };
+  const finish = () => { if (my === turn && over && !player.busy) { if (Music.on && (Music.playing || Music.wait)) sleepAgain(); else listenNow(); } else if (my === turn && !over && !hearing) setSt('thinking'); };
   player.onIdle = finish;
   add(text, 'u'); const w = add('…', 'a');
   const full = await chat({ message: text, voice: true, lang: l, ...(interrupted != null && !more ? { interrupted } : {}), ...(more ? { more: true } : {}) }, w, d => b.push(d), {
@@ -197,6 +198,7 @@ const BLOCKED = 'Microphone blocked. Allow it in System Settings > Privacy & Sec
 const micErr = e => e.name == 'NotFoundError' || e.name == 'OverconstrainedError' ? 'No microphone is connected. A Mac mini has none built in: plug in a headset or USB microphone, or connect AirPods, then try again.' : BLOCKED;
 function startMic() {
   return starting ??= (async () => {
+    if (window.heer && heer.allow) await heer.allow('mic');
     mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(store('micId') && store('micId') != 'default' ? { deviceId: { ideal: store('micId') } } : {}) } });
     const track = mic.getAudioTracks()[0]; track.onended = () => { if (mic && mic.getAudioTracks()[0] === track) { stopMic(); reMic(1500); } }; // the headset was switched off or lost
     actx = new AudioContext({ sampleRate: 16000 }); await actx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })));
@@ -252,8 +254,9 @@ $('vc').onclick = $('cv').onclick = async () => { await voicesUi(); $('vb').styl
 
 /* ---------------- start ---------------- */
 (async () => {
-  S = await api('today'); render(); draw(); showVoice(); showLang(); if ('Notification' in window && Notification.permission == 'default') Notification.requestPermission(); wb(); if (wake) setWake(true);
+  S = await api('today'); render(); draw(); showVoice(); showLang(); if (S.onboarded && 'Notification' in window && Notification.permission == 'default') Notification.requestPermission(); wb(); if (wake) setWake(true);
   brainUi(); setInterval(() => { if (!busy) brainUi().catch(() => {}); }, 60000); setInterval(async () => { if (!busy) { S = { ...S, ...await api('today') }; render(); } }, 6e5);
-  const old = await api('history'); for (const m of old) { const d = add(m.content, m.role == 'user' ? 'u' : 'a'); if (m.role != 'user') d.innerHTML = md(m.content); }
+  const old = await api('history'); if (old.length) fill(old);
+  if (!S.onboarded) { welcome(() => setupUi(true)); return; }
   setupUi(true); if (!old.length) add("Hello! I'm Heer. I can work with your files, open apps, search the web, set reminders and help you study. What shall we do first?", 'a');
 })();

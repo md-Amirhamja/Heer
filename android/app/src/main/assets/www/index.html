@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Heer</title><link rel="stylesheet" href="style.css"></head><body>
+<header><img src="logo.svg" alt="Heer"><p id="st" role="status"></p></header>
+<main id="chat"><div id="log" aria-live="polite"></div></main>
+<section id="sheet" aria-live="off" hidden></section>
+<div id="pm" role="menu" hidden></div>
+<form id="f"><button type="button" id="pl" aria-label="Ideas" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></button><div id="qw" class="e"><div id="lt" aria-hidden="true"><b></b><i></i></div><div id="gh" aria-hidden="true"><span></span><span></span></div><input id="q" autocomplete="off" enterkeyhint="send" aria-label="Write to Heer"></div>
+<button type="button" id="mic" aria-label="Talk to Heer"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><button id="go" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 20V5M5.5 11.5 12 5l6.5 6.5"/></svg></button></form>
+<nav id="dial" role="tablist" aria-label="Options"></nav>
+<div id="talk" hidden role="dialog" aria-label="Talking to Heer"><canvas id="cv" aria-hidden="true"></canvas><p id="ts" role="status"></p><p id="ty"></p><p id="th"></p><div class="tb"><button id="tl"></button><button id="tm" class="p" aria-label="Speak now"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><button id="te"></button></div></div>
+<div id="ask" hidden role="alertdialog" aria-modal="true" aria-labelledby="at"><div class="card"><h2 id="at"></h2><p id="ad"></p><div id="ab"></div></div></div>
+<div id="ob" hidden role="dialog" aria-modal="true" aria-labelledby="ot"><div class="ob"><div class="obt"><img src="logo.svg" alt="Heer"><button id="ol"></button></div><p id="on"></p><h1 id="ot"></h1><div id="oc"></div><div class="obb"><button id="ok"></button><button id="os"></button><button id="og" class="p"></button></div></div></div>
+<script src="adhan.js"></script><script type="module" src="app.js"></script></body></html>
