@@ -10,6 +10,7 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
   var core_exports = {};
   __export(core_exports, {
     CLOUD: () => CLOUD,
+    LINE: () => LINE,
     NAMES: () => NAMES,
     answer: () => answer,
     bangla: () => bangla,
@@ -32,6 +33,7 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     nextPrayer: () => nextPrayer,
     on: () => on,
     one: () => one2,
+    orders: () => orders,
     phone: () => phone,
     place: () => place,
     prayers: () => prayers,
@@ -57,8 +59,8 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
   var clean = (s) => s.replace(/[।.!?,]+$/g, "").replace(/\s+/g, " ").trim();
   var digits = (s) => String(s).replace(/[০-৯]/g, (d) => "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF".indexOf(d));
   var BN = [[/\b(?:crome|chorme|krome)\b/g, "chrome"], [/ক্রোম|ক্রম/g, "chrome"], [/ই?উ?টিউব|ইউ টিউব/g, "youtube"], [/ফে(?:ই|য়|য়)?স ?বু?ক/g, "facebook"], [/মেসেঞ্জার/g, "messenger"], [/হোয়াট?স ?অ্যাপ|হোয়াট?স ?অ্যাপ|হোয়াটসঅ্যাপ|ওয়াটস ?অ্যাপ|what'?s ?app/g, "whatsapp"], [/ইনস্টাগ্রাম/g, "instagram"], [/জি ?মেইল|জিমেল/g, "gmail"], [/গুগল|গুগোল/g, "google"], [/ক্যালকুলেটর/g, "calculator"], [/ক্যালেন্ডার/g, "calendar"], [/ক্যামেরা/g, "camera"], [/সেটিংস?/g, "settings"], [/টেলিগ্রাম/g, "telegram"], [/ইমো(?![\u0980-\u09FF])/g, "imo"], [/বিকাশ/g, "bkash"], [/নগদ/g, "nagad"], [/ম্যাপস?/g, "maps"], [/গ্যালারি/g, "gallery"], [/প্লে ?স্টোর/g, "play store"], [/টিকটক/g, "tiktok"], [/ফাইলস?/g, "files"], [/ঘড়ি|ক্লক/g, "clock"]];
-  var FILL = /^(?:(?:hey|hi|ok|okay|so|now|please|just|then|and|also|can you|could you|will you|i say(?: to)?|i said|i want you to|you|heer|boss|yes|আচ্ছা|ঠিক আছে|এখন|তো|প্লিজ|একটু|হীর|হেই|হে|তুমি|আমার জন্য|তাহলে|এবার|শোনো|ওকে|হ্যাঁ|বস)[ ,]+)+/i;
-  var TAIL = /(?: (?:please|for me|now|right now|heer|প্লিজ|তো|এখন|একটু))+$/;
+  var FILL = /^(?:(?:hey|hi|ok|okay|so|now|please|just|then|and|also|can you|can u|could you|would you|will you|pls|kindly|i want to|i wanna|i would like to|i'd like to|i need to|let'?s|i say(?: to)?|i said|i want you to|you|heer|boss|yes|আচ্ছা|ঠিক আছে|এখন|তো|প্লিজ|একটু|হীর|হেই|হে|তুমি|আমার জন্য|তাহলে|এবার|শোনো|ওকে|হ্যাঁ|বস)[ ,]+)+/i;
+  var TAIL = /(?: (?:please|pls|for me|now|right now|a little|a bit|a little bit|quickly|heer|প্লিজ|তো|এখন|একটু))+$/;
   var DO = "(?: ?(?:\u0995\u09B0|\u09A6\u09BE|\u09A6\u09C7|\u09A6\u09BF|\u09A8\u09BE\u0993|\u09A8\u09BE|\u09A4\u09CB|\u09AB\u09C7\u09B2)[^ ]*)*$";
   var NUM = { \u098F\u0995: 1, \u098F\u0995\u099F\u09BE: 1, \u09A6\u09C1\u0987: 2, \u09A6\u09C1\u099F\u09BE: 2, \u09A6\u09C1\u0987\u099F\u09BE: 2, \u09A4\u09BF\u09A8: 3, \u09A4\u09BF\u09A8\u099F\u09BE: 3, \u099A\u09BE\u09B0: 4, \u099A\u09BE\u09B0\u099F\u09BE: 4, \u09AA\u09BE\u0981\u099A: 5, \u09AA\u09BE\u0981\u099A\u099F\u09BE: 5, \u099B\u09AF\u09BC: 6, \u099B\u09AF\u09BC: 6, \u099B\u09AF\u09BC\u099F\u09BE: 6, \u099B\u09AF\u09BC\u099F\u09BE: 6, \u09B8\u09BE\u09A4: 7, \u09B8\u09BE\u09A4\u099F\u09BE: 7, \u0986\u099F: 8, \u0986\u099F\u099F\u09BE: 8, \u09A8\u09AF\u09BC: 9, \u09A8\u09AF\u09BC: 9, \u09A8\u09AF\u09BC\u099F\u09BE: 9, \u09A8\u09AF\u09BC\u099F\u09BE: 9, \u09A6\u09B6: 10, \u09A6\u09B6\u099F\u09BE: 10, \u098F\u0997\u09BE\u09B0\u09CB: 11, \u098F\u0997\u09BE\u09B0\u09CB\u099F\u09BE: 11, \u09AC\u09BE\u09B0\u09CB: 12, \u09AC\u09BE\u09B0\u09CB\u099F\u09BE: 12, \u09AA\u09A8\u09C7\u09B0\u09CB: 15, \u09AC\u09BF\u09B6: 20, \u09A4\u09CD\u09B0\u09BF\u09B6: 30, \u09A4\u09BF\u09B0\u09BF\u09B6: 30, \u099A\u09B2\u09CD\u09B2\u09BF\u09B6: 40, \u09AA\u0981\u09AF\u09BC\u09A4\u09BE\u09B2\u09CD\u09B2\u09BF\u09B6: 45, \u09AA\u0981\u09AF\u09BC\u09A4\u09BE\u09B2\u09CD\u09B2\u09BF\u09B6: 45, \u09AA\u099E\u09CD\u099A\u09BE\u09B6: 50, one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, "forty five": 45, half: 0.5 };
   var num = (w) => {
@@ -147,7 +149,27 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     return null;
   }
   var tool = (tool2, args = {}) => [{ tool: tool2, args }];
-  function parse(raw, { now = /* @__PURE__ */ new Date(), playing = false } = {}) {
+  var LAT = [["gaan|gan|gaann|gana", "\u0997\u09BE\u09A8"], ["chalao|chalaw|calao|chaliye|chala|chalan", "\u099A\u09BE\u09B2\u09BE\u0993"], ["bajao|bajaw|baja", "\u09AC\u09BE\u099C\u09BE\u0993"], ["kholo|khulo|khule|khol|khulen|kholen", "\u0996\u09CB\u09B2\u09CB"], ["koro|kor\u09CB|kor|koren|koiro|kore", "\u0995\u09B0\u09CB"], ["dao|daw|dew|den|deo|de", "\u09A6\u09BE\u0993"], ["dio|diyo|diio|diben|dibe|diba", "\u09A6\u09BF\u0993"], ["bondho|bondo|bondh", "\u09AC\u09A8\u09CD\u09A7"], ["thamao|thamaw|thama", "\u09A5\u09BE\u09AE\u09BE\u0993"], ["porer", "\u09AA\u09B0\u09C7\u09B0"], ["ager", "\u0986\u0997\u09C7\u09B0"], ["jalao|jalaw|jalo|jala|jaliye|jbalao", "\u099C\u09CD\u09AC\u09BE\u09B2\u09BE\u0993"], ["nivao|nibhao|nevao|nibao|niviye", "\u09A8\u09BF\u09AD\u09BE\u0993"], ["barao|baraw|bariye|bara", "\u09AC\u09BE\u09A1\u09BC\u09BE\u0993"], ["komao|komaw|komiye|koma", "\u0995\u09AE\u09BE\u0993"], ["awaj|awaz|aowaj|shobdo", "\u0986\u0993\u09AF\u09BC\u09BE\u099C"], ["akta|ekta|ekti|akti", "\u098F\u0995\u099F\u09BE"], ["ektu|aktu", "\u098F\u0995\u099F\u09C1"], ["amake|amare", "\u0986\u09AE\u09BE\u0995\u09C7"], ["mone", "\u09AE\u09A8\u09C7"], ["koriye|korie|koraye|koray|karaiya", "\u0995\u09B0\u09BF\u09AF\u09BC\u09C7"], ["sokale?|shokale?|sokal|sokalbela", "\u09B8\u0995\u09BE\u09B2"], ["dupure?", "\u09A6\u09C1\u09AA\u09C1\u09B0"], ["bikale?|bikele?", "\u09AC\u09BF\u0995\u09BE\u09B2"], ["shondhay?|sondhay?|shondha|sondha", "\u09B8\u09A8\u09CD\u09A7\u09CD\u09AF\u09BE"], ["rate?|raate?", "\u09B0\u09BE\u09A4"], ["agamikal|kalke|kal", "\u0995\u09BE\u09B2"], ["ajke|aj|aaj", "\u0986\u099C"], ["porshu", "\u09AA\u09B0\u09B6\u09C1"], ["ghonta|ghnta|ghanta", "\u0998\u09A3\u09CD\u099F\u09BE"], ["minit|min", "\u09AE\u09BF\u09A8\u09BF\u099F"], ["por|pore", "\u09AA\u09B0\u09C7"], ["alarm|elarm", "\u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE"], ["biral|beral|birel", "\u09AC\u09BF\u09A1\u09BC\u09BE\u09B2"], ["dekhao|dekhaw|dekha", "\u09A6\u09C7\u0996\u09BE\u0993"], ["ano|aano", "\u0986\u09A8\u09CB"], ["bolo|bol|bolen", "\u09AC\u09B2\u09CB"], ["koto", "\u0995\u09A4"], ["kemon", "\u0995\u09C7\u09AE\u09A8"], ["abohawa|abohaowa|weather", "\u0986\u09AC\u09B9\u09BE\u0993\u09AF\u09BC\u09BE"], ["chobi|sobi", "\u099B\u09AC\u09BF"], ["tolo|tulo|tule", "\u09A4\u09CB\u09B2\u09CB"], ["somoy|shomoy", "\u09B8\u09AE\u09AF\u09BC"], ["tarikh", "\u09A4\u09BE\u09B0\u09BF\u0996"], ["torch|tors", "\u099F\u09B0\u09CD\u099A"], ["wifi|wi-fi", "\u0993\u09AF\u09BC\u09BE\u0987\u09AB\u09BE\u0987"], ["bluetooth", "\u09AC\u09CD\u09B2\u09C1\u099F\u09C1\u09A5"], ["on", "\u099A\u09BE\u09B2\u09C1"], ["off", "\u09AC\u09A8\u09CD\u09A7"], ["message|msg|sms", "\u09AE\u09C7\u09B8\u09C7\u099C"], ["sound|volume", "\u09AD\u09B2\u09BF\u0989\u09AE"], ["er kotha", "\u09C7\u09B0 \u0995\u09A5\u09BE"]].map(([a, b]) => [new RegExp(`(?<![\\w'])(?:${a})(?![\\w'])`, "g"), b]);
+  var SIGNAL = /\b(?:chalao|chalaw|calao|bajao|kholo|khulo|khule|koro|koren|dao|daw|dio|diyo|bondho|bondo|thamao|jalao|jalaw|nivao|nibhao|barao|baraw|komao|komaw|koriye|korie|koyta|koto|kemon|dekhao|dekhaw|bolo|bolen|pathao|pathaw|tolo|tulo|jabo|rasta|ache|acho|asi|ami|tumi|amar|tomar|amake|kothay|keno|kobe|hobe|korbo|jani|bujhi|valo|bhalo|likho|biral|namaz(?= er)|ki (?:bar|koro|obostha|khobor)|kisu|kichu|nai|nei)\b/;
+  var banglish = (t) => !/[\u0980-\u09FF]/.test(t) && SIGNAL.test(t.toLowerCase());
+  var NW = { ek: 1, dui: 2, tin: 3, char: 4, pach: 5, panch: 5, choy: 6, chhoy: 6, soy: 6, sat: 7, shat: 7, at: 8, aat: 8, noy: 9, dosh: 10, egaro: 11, baro: 12 };
+  function latin(t) {
+    t = t.replace(/\b(?:hi|hey|hay|ei|oi|ay|accha|acha|thik ache|toh|to|shono|suno)\b(?= )/g, (m) => /^to$/.test(m) ? m : "").replace(new RegExp(`\\b(${Object.keys(NW).join("|")})(?= ?(?:ta|tay|tar|tai|minute|minit|min|ghonta)\\b)`, "g"), (m) => NW[m]).replace(/(\d(?:[:.]\d\d)?) ?(?:tay|tai|tay|te|tar somoy|tar)\b/g, "$1\u099F\u09BE\u09AF\u09BC").replace(/(\d) ?ta\b/g, "$1\u099F\u09BE").replace(/\bnamaz er (?:somoy|shomoy|time)\b/g, "\u09A8\u09BE\u09AE\u09BE\u099C\u09C7\u09B0 \u09B8\u09AE\u09AF\u09BC").replace(/\b(?:koyta|koita|kota) baje\b/g, "\u0995\u09AF\u09BC\u099F\u09BE \u09AC\u09BE\u099C\u09C7").replace(/\b(?:ki|koto) (?=tarikh)/g, "\u0995\u09A4 ").replace(/\bki bar\b/g, "\u0995\u09C0 \u09AC\u09BE\u09B0").replace(/\b(?:charge|battery) koto(?: ache| ase)?\b/g, "\u099A\u09BE\u09B0\u09CD\u099C \u0995\u09A4").replace(/ (?:te )?(?:jabo|jawar|jaoar|jabar) (?:er )?(?:rasta|poth)\b/g, " \u09AF\u09BE\u0993\u09AF\u09BC\u09BE\u09B0 \u09B0\u09BE\u09B8\u09CD\u09A4\u09BE").replace(/ er (?=gaan|gan\b|song)/g, " ").replace(/ (?:ke|re) (?=\S)/g, "\u0995\u09C7 ").replace(/\bopen (?=ko)/g, "\u0996\u09CB\u09B2\u09CB ").replace(/\bopen$/, "\u0996\u09CB\u09B2\u09CB");
+    for (const [r, w] of LAT) t = t.replace(r, w);
+    return clean(t.replace(/খোলো করো/g, "\u0996\u09CB\u09B2\u09CB").replace(/ (?=ের কথা)/g, ""));
+  }
+  function parse(raw, o = {}) {
+    const t = clean(digits(raw).toLowerCase());
+    if (!banglish(t)) return order(raw, o);
+    const typed = clean(raw), low2 = typed.toLowerCase(), A = "(whatsapp|messenger|imo|telegram|facebook|sms)", same = (s) => {
+      const i = low2.indexOf(s);
+      return i < 0 ? s : typed.substr(i, s.length);
+    };
+    const m = new RegExp(`^(?:${A} ?(?:e|te|a) )?(.+?) (?:ke|re) (?:${A} ?(?:e|te|a) )?(?:(?:akta |ekta )?(?:message|msg|sms|text)(?: (?:dao|daw|de|dio|diyo|pathao|pathaw|koro|likho|likhe|den))+|bolo|bole dao|bole dio|janao)(?: je)?[ :,]+(.+)$`).exec(low2);
+    if (m && !/^(?:ama|ta|o|amake)$/.test(m[2])) return tool("send_message", { name: same(m[2].replace(/^(?:hey |hi )?(?:heer )?/, "")), text: same(m[4]), app: m[1] || m[3] || "" });
+    return order(latin(t), o) || order(raw, o);
+  }
+  function order(raw, { now = /* @__PURE__ */ new Date(), playing = false } = {}) {
     let t = clean(digits(raw.normalize("NFC")).toLowerCase().replace(/[“”"]/g, " "));
     if (!t || t.length > 220) return null;
     const typed = clean(raw.normalize("NFC")), keep = (s) => {
@@ -158,13 +180,22 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     for (const [r, w] of BN) t = t.replace(r, w);
     t = t.replace(FILL, "").replace(FILL, "").replace(TAIL, "");
     let m;
+    if (/^how much (?:battery|charge)\b/.test(t)) return tool("phone_status");
     if (/^(?:don'?t|do not|never|how|why|should|if|who is|what if)\b|(?:কেন|কীভাবে|কিভাবে)(?= |$)/.test(t)) return null;
     {
       const s = t.replace(/^(?:what(?:'s| is)|how much is|calculate|solve|হিসাব কর[^ ]*) /, "").replace(/ ?(?:কত|কত হয়|কত হয়|=|equals|হিসাব কর[^ ]*)$/, "").replace(/ ?(?:plus|যোগ) ?/g, "+").replace(/ ?(?:minus|বিয়োগ|বিয়োগ) ?/g, "-").replace(/ ?(?:times|multiplied by|গুণ|গুন|[x×]) ?(?=[\d(])/g, "*").replace(/ ?(?:divided by|over|ভাগ|÷) ?/g, "/");
       if (s.length < 80 && /^[\d\s+\-*/().,%^]+(?:% of [\d.,]+)?$/.test(s) && /\d\s*(?:[-+*/^]|% of)\s*[\d(]/.test(s) && !/^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}$|^[+\d][\d-]{6,}$/.test(s)) return tool("calculate", { expression: s.trim() });
     }
+    if (/how long|how many hours|কতক্ষণ|কত সময়|কত সময়|কত ঘ/.test(t)) {
+      const h = [...t.matchAll(/\b(\d{1,2})[:.](\d\d)(?: ?(am|pm))?/g)].map((m2) => [+m2[1] % 12 * 60 + +m2[2] + (m2[3] === "pm" ? 720 : 0), m2[3]]);
+      if (h.length === 2) {
+        let d = h[1][0] - h[0][0];
+        if (d < 0) d += h[0][1] && h[1][1] ? 1440 : 720;
+        return tool("span", { minutes: d });
+      }
+    }
     if ((m = /^(show|open|call|bring|start|turn on|hide|close|stop|remove|turn off)(?: me| up| back)* (?:the |my |your |a |heer )*(?:cat|pet|kitty|pet cat)(?: back| please| on(?: the)? screen)*$/.exec(t)) || (m = /^(?:আমার |তোমার |একটা )?(?:বিড়াল|বিড়াল|পেট|ক্যাট)(?:টা|টি|টাকে|কে)? ?(আন|ডাক|দেখা|চালু|ওপেন|খোল|খুল|বন্ধ|সরা|লুকা|পাঠা)[^ ]*(?: ?(?:কর|দা|দে|দি|নি|ফেল)[^ ]*)*$/.exec(t))) return tool("cat", { show: !/hide|close|stop|remove|off|বন্ধ|সরা|লুকা|পাঠা/.test(m[1]) });
-    if ((m = /^(?:turn |switch |put )?(on|off)? ?(?:the |my )?(?:torch|flash ?light|flash|light|টর্চ|ফ্ল্যাশ ?লাইট|ফ্লাশ ?লাইট|লাইট)(?:টা)?(?: ?(on|off|জ্বাল[^ ]*|জালা[^ ]*|চালু|অন|ওপেন|নিভা[^ ]*|নেভা[^ ]*|বন্ধ|অফ))?(?: ?(?:কর|দা|দে)[^ ]*)*$/.exec(t)) && (m[1] || m[2])) return tool("flashlight", { on: !/off|নিভ|নেভ|বন্ধ|অফ/.test(m[1] || m[2]) });
+    if ((m = /^(?:turn |switch |put )?(on|off)? ?(?:the |my )?(?:torch|flash ?light|flash|light|lights|টর্চ|আলো|বাতি|ফ্ল্যাশ ?লাইট|ফ্লাশ ?লাইট|লাইট)(?:টা)?(?: ?(on|off|জ্বাল[^ ]*|জালা[^ ]*|চালু|অন|ওপেন|নিভা[^ ]*|নেভা[^ ]*|বন্ধ|অফ))?(?: ?(?:কর|দা|দে)[^ ]*)*$/.exec(t)) && (m[1] || m[2])) return tool("flashlight", { on: !/off|নিভ|নেভ|বন্ধ|অফ/.test(m[1] || m[2]) });
     if (/^(?:open (?:the )?camera|take (?:a |my )?(?:photo|picture|selfie)|camera (?:open|ওপেন|খোল|চালু)[^ ]*|(?:একটা )?(?:ছবি|সেলফি) (?:তোল|তুল)[^ ]*)(?: ?(?:কর|দা|দে)[^ ]*)*$/.test(t)) return tool("camera");
     if (/^(?:record|take|make) (?:a )?video$|^ভিডিও (?:কর|রেকর্ড)[^ ]*(?: ?(?:কর|দা)[^ ]*)*$/.test(t)) return tool("camera", { video: true });
     const V = "(?:volume|sound|\u09AD\u09B2\u09BF\u0989\u09AE|\u09B8\u09BE\u0989\u09A8\u09CD\u09A1|\u0986\u0993\u09AF\u09BC\u09BE\u099C|\u0986\u0993\u09AF\u09BC\u09BE\u099C|\u09B6\u09AC\u09CD\u09A6)(?:\u099F\u09BE)?";
@@ -174,6 +205,10 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     if (/^(?:full|max(?:imum)?) (?:volume|sound)$|^(?:volume|sound) (?:to )?(?:full|max(?:imum)?)$|^ফুল (?:ভলিউম|সাউন্ড)/.test(t)) return tool("volume", { action: "max" });
     if (/^(?:mute|silent)(?: (?:it|the phone|my phone|phone|the sound))?$|^(?:সাউন্ড|মিউট)(?: (?:বন্ধ|অফ))? কর[^ ]*$/.test(t)) return tool("volume", { action: "mute" });
     if (/^unmute/.test(t)) return tool("volume", { action: "unmute" });
+    if ((m = /^(?:make it|turn it|a (?:bit|little)|speak)? ?(louder|quieter|softer|up|down)$/.exec(t)) && t !== "up" && t !== "down") return tool("volume", { action: /louder|up/.test(m[1]) ? "up" : "down" });
+    if (m = /^(?:turn|put|bring) (?:the )?(?:volume|sound) (up|down)$|^(increase|raise|decrease|reduce|lower) (?:the )?(?:volume|sound)$/.exec(t)) return tool("volume", { action: m[1] || (/^(?:inc|rai)/.test(m[2]) ? "up" : "down") });
+    if (/^(?:how much |what(?:'s| is) (?:my |the )?)?(?:battery|charge)(?: (?:do i have|have i got|is left|is there|left|level|now|percentage))*$/.test(t)) return tool("phone_status");
+    if (/^(?:go to|open|show)(?: the| my| phone)? settings$/.test(t)) return tool("open_settings", { page: "all" });
     if (/^(?:what(?:'s| is)? the time|what time is it|time|the time|tell me the time|কয়টা বাজে|কয়টা বাজে|কটা বাজে|(?:এখন )?সময় কত|(?:এখন )?সময় কত|(?:এখন )?(?:কয়টা|কয়টা|কটা) বাজে?)(?: now| এখন)?$/.test(t)) return tool("tell_time");
     if (/^(?:what(?:'s| is)? (?:the )?date|what day is (?:it|today)|today'?s date|আজ(?:কে)? (?:কত তারিখ|কী বার|কি বার)|আজকের তারিখ(?: কত)?)(?: today)?$/.test(t)) return tool("tell_time", { date: true });
     if (/^(?:when is |what time is |what is )?(?:the )?next prayer(?: time)?$|^(?:পরের|পরবর্তী) নামাজ(?: কখন| কয়টায়| কয়টায়)?$|^(?:নামাজের সময়|নামাজের সময়)(?: কখন| বলো| কত)?$|^prayer times?(?: today)?$/.test(t)) return tool("prayer_times");
@@ -203,12 +238,15 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     if ((m = /^(?:remind me|set (?:a )?reminder|add (?:a )?reminder)(?: (?:to|for|that|about)(?= ))?(?= |$) ?(.*)$/.exec(t)) || (m = /^(.*?) ?(?:মনে করি|মনে করায়|মনে করায়|মনে করিয়ে|মনে করিয়ে|রিমাইন্ড|রিমাইন্ডার)[^ ]*(?: ?(?:কর|দি|দা|দে|সেট)[^ ]*)*(?: (?:যে )?(.+))?$/.exec(t))) {
       const w = when(" " + m[1] + " " + (m[2] || "") + " ", now);
       if (!w) return null;
-      const text = clean(w.left.replace(/(\S\S+?)(?:য়ের|য়ের|ের|র) কথা(?= |$)/, "$1").replace(/^(?:(?:to|at|in|on|for|that|about|and|me|আমাকে|আমারে) )+/, "").replace(/(?: (?:in|at|on|to|for|পরে|পর|এর|আমাকে|যে|কথা|এ))+$/, "").replace(/^(?:পরে|পর|আমাকে|যে) /, "").replace(/(?: at| in)(?= to )/, "").replace(/^to /, ""));
+      const text = clean(w.left.replace(/(\S\S+?)(?:য়ের|য়ের|ের|র) কথা(?= |$)/, "$1").replace(/^(?:(?:to|at|in|on|for|after|that|about|and|me|আমাকে|আমারে) )+/, "").replace(/(?: (?:in|at|on|to|for|পরে|পর|এর|আমাকে|যে|কথা|এ))+$/, "").replace(/^(?:পরে|পর|আমাকে|যে) /, "").replace(/(?: at| in)(?= to )/, "").replace(/^to /, ""));
       return text ? tool("add_reminder", { when: w.at, text: keep(text) }) : null;
     }
+    if (m = /^(?:tell|inform) (?!me\b|us\b|him\b|her\b|them\b|a\b|the\b|you\b|my\b)(\S+(?: \S+)?) (?:that )?((?:i|i'm|i'll|im|we|he|she|it|to|he's|she's|dinner|class)\b.+)$/.exec(t)) return tool("send_message", { name: keep(m[1]), text: keep(m[2].replace(/^to /, "")), app: "" });
+    if ((m = /^(whatsapp|text|message|sms) (?!me\b|to\b|is\b|was\b|on\b|from\b|for\b|the\b|a\b|my\b|not\b|that\b)([^\s:,]+)[:,]? (.{2,})$/.exec(t)) && !/ (?:on|in|via|saying|that) /.test(" " + m[3] + " ")) return tool("send_message", { name: keep(m[2]), text: keep(m[3]), app: m[1] === "whatsapp" ? "whatsapp" : "" });
+    if ((m = /^(.+?)(?:কে|রে) (?:বলো|বল|বলে দাও|বলে দিও|জানাও|জানিয়ে দাও)(?: যে)?[ :,]+(.+)$/.exec(t)) && !/^(?:আমা|তা|ও|হীর)$/.test(m[1])) return tool("send_message", { name: keep(m[1]), text: keep(m[2]), app: "" });
     const APP = "(whatsapp|messenger|imo|telegram|facebook|sms)";
     if ((m = /^(?:call|phone|ring|dial|give a call to|make a call to|call to)(?: (?:to|my))? (.+?)(?: on (?:the |my )?(?:phone|mobile|whatsapp))?$/.exec(t)) || (m = /^(.+?)(?:কে|রে|তে|এ)? ?(?:কল|ফোন|call|phone)(?: ?(?:কর|দা|দে|দি|লাগা)[^ ]*)+$/.exec(t))) {
-      const n = clean(m[1]).replace(/^(?:আমার|একটা|a|the) /, "").replace(/ একটা$/, "");
+      const n = clean(m[1]).replace(/^(?:আমার|একটা|a|the) /, "").replace(/ একটা$/, "").replace(/(?<=[\u0980-\u09FFa-z]{2})(?:কে|রে)$/, "");
       return !n || n.split(" ").length > 4 || /^(?:me|me .*|it|him|her|back|আমাকে|তাকে|ওকে|camera|video)$/.test(n) ? null : tool("call_person", { name: keep(n) });
     }
     if (m = new RegExp(`^(?:send|sent|write|give)(?: (?:a|an|the))? (?:${APP} )?(?:message|msg|sms|text|\u09AE\u09C7\u09B8\u09C7\u099C)?(?: on ${APP})? ?to (.+?)(?: (?:on|in|by|via|through) ${APP})?(?: (?:saying|that|:)|[:,]) ?(.+)$`).exec(t)) return tool("send_message", { name: keep(m[3]), text: keep(m[5]), app: m[1] || m[2] || m[4] || "" });
@@ -221,8 +259,8 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     if (/^(?:play )?(?:the )?next(?: (?:song|one|track))?$|^skip(?: (?:it|this|the song|this song))?$|^(?:পরের|নেক্সট)(?:টা)? গান[^ ]*(?: ?(?:দা|চালা|বাজা)[^ ]*)*$/.test(t)) return tool("control_music", { action: "next" });
     if (/^(?:play )?(?:the )?previous(?: (?:song|one|track))?$|^আগের(?:টা)? গান[^ ]*(?: ?(?:দা|চালা|বাজা)[^ ]*)*$/.test(t)) return tool("control_music", { action: "previous" });
     if (/^(?:resume|continue)(?: (?:it|the music|the song|music|playing))?$/.test(t)) return tool("control_music", { action: "resume" });
-    const NOPLAY = /\b(game|games|chess|quiz|trick|role|store)\b|খেলা/, any = (q) => {
-      q = clean(q.replace(/^(?:(?:me|a|an|the|some|any|একটা|একটি|কোনো) )+/, "").replace(/ (?:on|in|from) (?:youtube|spotify)$|^(?:on |in )?youtube(?:ে|তে)? |(?: গানটা| গানটি)$/, ""));
+    const NOPLAY = /\b(with me|with you|game|games|chess|quiz|trick|role|store)\b|খেলা/, any = (q) => {
+      q = clean(q.replace(/^(?:ইউটিউব(?:ে)?|youtube(?:ে|তে)?) (?:গিয়ে |গিয়ে )?|^(?:গিয়ে|গিয়ে) /, "").replace(/^(?:(?:me|a|an|the|some|any|একটা|একটি|কোনো) )+/, "").replace(/ (?:on|in|from) (?:youtube|spotify)$|^(?:on |in )?youtube(?:ে|তে)? |(?: গানটা| গানটি)$/, ""));
       return /^(?:songs?|music|good songs?|nice songs?|গান|গান টান|মিউজিক|সুন্দর গান|ভালো গান)?$/.test(q) ? "" : q.replace(/^(?:songs?|music) (?:by|of|called|named) /, "");
     };
     if ((m = /^(?:play|put on|listen to|i want to (?:listen to|hear|play))(?: (.*))?$/.exec(t)) && !NOPLAY.test(t)) return tool("play_music", { query: keep(any(m[1] || "")) });
@@ -283,6 +321,13 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
   var JOKES = ["Why did the phone wear glasses? It lost its contacts.", "I told my computer I needed a break. It said: no problem, I will go to sleep.", "Why was the maths book sad? It had too many problems.", "What do you call a sleeping bull? A bulldozer.", "Why did the student eat his homework? The teacher said it was a piece of cake."];
   var JOKES_BN = ["\u09B6\u09BF\u0995\u09CD\u09B7\u0995: \u09AC\u09B2\u09CB \u09A4\u09CB, \u09B8\u09AC\u099A\u09C7\u09AF\u09BC\u09C7 \u0985\u09B2\u09B8 \u09AA\u09CD\u09B0\u09BE\u09A3\u09C0 \u0995\u09CB\u09A8\u099F\u09BE? \u099B\u09BE\u09A4\u09CD\u09B0: \u09B8\u09CD\u09AF\u09BE\u09B0, \u0998\u09C1\u09AE\u09BE\u099A\u09CD\u099B\u09BF, \u09AA\u09B0\u09C7 \u09AC\u09B2\u09BF\u0964", "\u09A1\u09BE\u0995\u09CD\u09A4\u09BE\u09B0: \u0998\u09C1\u09AE\u09C7\u09B0 \u0986\u0997\u09C7 \u09AE\u09CB\u09AC\u09BE\u0987\u09B2 \u09A6\u09C7\u0996\u09AC\u09C7\u09A8 \u09A8\u09BE\u0964 \u09B0\u09CB\u0997\u09C0: \u09A4\u09BE\u09B9\u09B2\u09C7 \u0995\u09BF \u09AE\u09CB\u09AC\u09BE\u0987\u09B2 \u09A6\u09C7\u0996\u09BE\u09B0 \u0986\u0997\u09C7 \u0998\u09C1\u09AE\u09BE\u09AC?", "\u09AE\u09BE: \u09AA\u09A1\u09BC\u09A4\u09C7 \u09AC\u09B8\u09C7\u099B\u09BF\u09B8? \u099B\u09C7\u09B2\u09C7: \u09B9\u09CD\u09AF\u09BE\u0981 \u09AE\u09BE, \u09AC\u09B8\u09C7\u099B\u09BF\u0964 \u09AA\u09A1\u09BC\u09BE \u09B6\u09C1\u09B0\u09C1 \u09B9\u09AF\u09BC\u09A8\u09BF \u098F\u0996\u09A8\u09CB\u0964", "\u09AC\u09A8\u09CD\u09A7\u09C1 \u09E7: \u09A4\u09CB\u09B0 \u09AB\u09CB\u09A8\u09C7 \u099A\u09BE\u09B0\u09CD\u099C \u0995\u09A4? \u09AC\u09A8\u09CD\u09A7\u09C1 \u09E8: \u0986\u09AE\u09BE\u09B0 \u099A\u09C7\u09AF\u09BC\u09C7 \u09AC\u09C7\u09B6\u09BF\u0964"];
   var TALKS = [
+    [/^(?:(?:tumi )?kemon (?:acho|aso|aso tumi|acho tumi)|ki (?:khobor|obostha|khbr)(?: tomar)?|tomar ki (?:khobor|obostha))$/, () => one(["\u09AD\u09BE\u09B2\u09CB \u0986\u099B\u09BF\u0964 \u09A4\u09C1\u09AE\u09BF \u0995\u09C7\u09AE\u09A8 \u0986\u099B\u09CB?", "\u098F\u0987 \u09A4\u09CB, \u09AD\u09BE\u09B2\u09CB\u0987\u0964 \u09A4\u09CB\u09AE\u09BE\u09B0 \u09A6\u09BF\u09A8 \u0995\u09C7\u09AE\u09A8 \u09AF\u09BE\u099A\u09CD\u099B\u09C7?"])],
+    [/^(?:tumi ke|tomar nam ki|ke tumi)$/, () => "\u0986\u09AE\u09BF \u09B9\u09C0\u09B0, \u09A4\u09CB\u09AE\u09BE\u09B0 \u09A8\u09BF\u099C\u09C7\u09B0 \u09B8\u09B9\u0995\u09BE\u09B0\u09C0\u0964 \u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u0987 \u09A5\u09BE\u0995\u09BF\u0964"],
+    [/^(?:tomake|tmk) ke (?:banaise|banaiche|baniyeche)$/, () => "\u0986\u09AE\u09BF\u09B0 \u0986\u09AE\u09BE\u0995\u09C7 \u09AC\u09BE\u09A8\u09BF\u09AF\u09BC\u09C7\u099B\u09C7\u0964"],
+    [/^(?:dhonnobad|donnobad|onek dhonnobad)$/, () => one(["\u0986\u09B0\u09C7, \u098F \u09A4\u09CB \u0986\u09AE\u09BE\u09B0 \u0995\u09BE\u099C\u0964", "\u09AF\u0996\u09A8 \u09B2\u09BE\u0997\u09AC\u09C7 \u09A1\u09C7\u0995\u09CB\u0964"])],
+    [/^(?:thik ache|thik ase|accha|acha|valo|bhalo|darun|besh)$/, () => one(["\u0986\u099A\u09CD\u099B\u09BE\u0964 \u0986\u09B0 \u0995\u09BF\u099B\u09C1?", "\u09AC\u09C7\u09B6\u0964"])],
+    [/^(?:(?:akta |ekta )?(?:jokes?|koutuk) (?:bolo|sonao|shonao))$/, () => one(JOKES_BN)],
+    [/^(?:tumi )?ki ki (?:paro|korte paro)$/, () => "\u0985\u09CD\u09AF\u09BE\u09AA \u0996\u09CB\u09B2\u09BE, \u0995\u09B2, \u09AE\u09C7\u09B8\u09C7\u099C \u09B2\u09C7\u0996\u09BE, \u0997\u09BE\u09A8, \u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE, \u099F\u09BE\u0987\u09AE\u09BE\u09B0, \u09AE\u09A8\u09C7 \u0995\u09B0\u09BF\u09AF\u09BC\u09C7 \u09A6\u09C7\u0993\u09AF\u09BC\u09BE, \u099F\u09B0\u09CD\u099A, \u09AD\u09B2\u09BF\u0989\u09AE, \u09B0\u09BE\u09B8\u09CD\u09A4\u09BE \u09A6\u09C7\u0996\u09BE\u09A8\u09CB, \u0986\u09AC\u09B9\u09BE\u0993\u09AF\u09BC\u09BE \u0986\u09B0 \u09B9\u09BF\u09B8\u09BE\u09AC\u0964 \u09A8\u09BF\u099C\u09C7\u09B0 \u09AE\u09A4\u09CB \u0995\u09B0\u09C7 \u09AC\u09B2\u09B2\u09C7\u0987 \u09B9\u09AC\u09C7\u0964"],
     [/^(?:hi|hello|hey|hay|heya|yo|hi there|hello there|salam|assalamu ?alaikum|as-?salamu ?alaikum)$/, (n) => /salam/.test(n.t) ? "Wa alaikum assalam" + n.n + ". What can I do for you?" : one(["Hey" + n.n + "! What shall we do?", "Hi" + n.n + ". I am listening.", "Hello" + n.n + "!"])],
     [/^(?:how are you|how are you doing|how r u|how are u|what'?s up|whats up|sup|how is it going|how's it going)(?: today| now)?$/, () => one(["I'm good, thanks. How about you?", "All good here. How is your day going?", "I'm fine. What are you up to?"])],
     [/^(?:thanks|thank you|thank u|thx|thanks a lot|thank you so much|thank you very much)$/, () => one(["Any time.", "You're welcome!", "Happy to help."])],
@@ -686,6 +731,10 @@ if(!Array.prototype.at)Array.prototype.at=String.prototype.at=function(i){return
     { name: "phone_control", desc: "Sound, torch, music buttons, camera, battery, settings pages, the way to a place, the cat.", p: { do: S("", { enum: Object.keys(CONTROL) }), value: S("0-100 for set_volume, the place for navigate") }, opt: ["value"], run: () => {
       throw new Error("Unknown.");
     } },
+    { hide: true, name: "span", desc: "", p: { minutes: { type: "number" } }, run: async (a) => {
+      const h = Math.floor(a.minutes / 60), m = a.minutes % 60;
+      return `It takes ${[h && `${h} hour${h > 1 ? "s" : ""}`, m && `${m} minutes`].filter(Boolean).join(" and ") || "no time"}.`;
+    } },
     { hide: true, name: "cat", desc: "Show or hide the cat.", p: { show: { type: "boolean" } }, run: async (a) => {
       const on2 = String(a.show) !== "false", s = await phone("pet", { on: on2 });
       if (on2 && !s.over) {
@@ -779,10 +828,9 @@ ${x.s.slice(0, 260)}`).join("\n") || "No results.";
     const w = q.toLowerCase().split(/\s+/).filter((x) => x.length > 1);
     return (_a = L3.map((r) => [w.filter((x) => r[k].toLowerCase().includes(x)).length, r]).filter((x) => x[0]).sort((a, b) => b[0] - a[0])[0]) == null ? void 0 : _a[1];
   };
-  var CORE = /* @__PURE__ */ new Set();
   var tiny = () => mode() === "phone" && info.ram < 5.4;
   var map = new Map(TOOLS.map((t) => [t.name, t]));
-  var usable = () => TOOLS.filter((t) => !t.hide && (!t.when || t.when()) && (t.name !== "read_webpage" || net()) && !(tiny() && !CORE.has(t.name)));
+  var usable = () => TOOLS.filter((t) => !t.hide && (!t.when || t.when()) && (t.name !== "read_webpage" || net()));
   var schema = () => usable().map((t) => ({ name: t.name, description: t.desc, parameters: { type: "object", properties: t.p, required: Object.keys(t.p).filter((k) => {
     var _a;
     return !((_a = t.opt) == null ? void 0 : _a.includes(k));
@@ -814,6 +862,7 @@ ${x.s.slice(0, 260)}`).join("\n") || "No results.";
   function reply(c, out, bn) {
     var _a, _b;
     if (!bn) {
+      if (c.tool === "save_memory") return "I will remember that.";
       if (c.tool === "calculate") return `That is ${out.split(" = ").at(-1)}.`;
       if (c.tool === "send_message") return out.includes("choose") ? out.replace("The user has to choose", "Choose").replace("and press", "and press") : out.replace("The user only has to press send.", "Just press send.");
       if (c.tool === "open_settings") return `Here are the settings. Switch it there; Android does not let me do that part.`;
@@ -825,6 +874,12 @@ ${x.s.slice(0, 260)}`).join("\n") || "No results.";
       return `${h < 4 ? "\u09B0\u09BE\u09A4" : h < 6 ? "\u09AD\u09CB\u09B0" : h < 12 ? "\u09B8\u0995\u09BE\u09B2" : h < 16 ? "\u09A6\u09C1\u09AA\u09C1\u09B0" : h < 18 ? "\u09AC\u09BF\u0995\u09BE\u09B2" : h < 20 ? "\u09B8\u09A8\u09CD\u09A7\u09CD\u09AF\u09BE" : "\u09B0\u09BE\u09A4"} ${bnd(h % 12 || 12)}\u099F\u09BE${m ? ` ${bnd(m)} \u09AE\u09BF\u09A8\u09BF\u099F` : ""}`;
     }, now = (d) => t(`${two2(d.getHours())}:${two2(d.getMinutes())}`);
     switch (c.tool) {
+      case "span":
+        return `${[Math.floor(a.minutes / 60) && bnd(Math.floor(a.minutes / 60)) + " \u0998\u09A3\u09CD\u099F\u09BE", a.minutes % 60 && bnd(a.minutes % 60) + " \u09AE\u09BF\u09A8\u09BF\u099F"].filter(Boolean).join(" ")} \u09B2\u09BE\u0997\u09AC\u09C7\u0964`;
+      case "add_routine":
+        return `\u09B0\u09C1\u099F\u09BF\u09A8\u09C7 \u09AF\u09CB\u0997 \u0995\u09B0\u09B2\u09BE\u09AE: ${a.title}\u0964`;
+      case "save_memory":
+        return "\u09AE\u09A8\u09C7 \u09B0\u09BE\u0996\u09B2\u09BE\u09AE\u0964";
       case "calculate":
         return bnd(out.split(" = ").at(-1)) + "\u0964";
       case "open_app":
@@ -892,10 +947,168 @@ ${x.s.slice(0, 260)}`).join("\n") || "No results.";
     if (pref("city")) L3.push("City: " + pref("city"));
     return L3.map((x) => "- " + x).join("\n");
   };
+  var LANE = `You turn what the user says to their phone into order lines. Answer only with lines from this list, nothing else. If it is only talk, a question or a feeling, and nothing should be done on the phone: TALK
+
+OPEN app
+CALL name
+MSG app ; name ; text
+PLAY song or singer
+MUSIC pause|resume|next|previous
+ALARM HH:MM
+TIMER seconds
+REMIND YYYY-MM-DDTHH:MM ; text
+ROUTINE HH:MM ; text
+VOLUME up|down|mute|0-100
+TORCH on|off
+CAMERA
+BATTERY
+SETTINGS wifi|bluetooth|all
+GO place
+SITE youtube|google|facebook ; search words
+WEATHER place
+WEB search words
+SUM expression with + - * / ( )
+SAVE fact about the user
+CAT on|off
+
+[Now: Monday 2026-03-02T14:10]
+put on something by Adele -> PLAY Adele
+play something calm for the night -> PLAY calm night music
+I do not like this song, another one -> MUSIC next
+tell Sumon on whatsapp I am coming -> MSG whatsapp ; Sumon ; I am coming
+it is dark in here -> TORCH on
+I cannot hear it -> VOLUME up
+\u09AD\u09BE\u0987\u09AF\u09BC\u09BE\u09B0 \u09B8\u09BE\u09A5\u09C7 \u0995\u09A5\u09BE \u09AC\u09B2\u09AC -> CALL \u09AD\u09BE\u0987\u09AF\u09BC\u09BE
+remind me about the soup in 15 minutes -> REMIND 2026-03-02T14:25 ; the soup
+put walking in my daily routine at 7 am and wake me at 6 -> ROUTINE 07:00 ; walking
+ALARM 06:00
+open maps and set volume to 30 -> OPEN maps
+VOLUME 30
+how do I get to the airport -> GO airport
+show my photos -> OPEN gallery
+remember that my exam is on 5 May -> SAVE My exam is on 5 May
+my name is Sara -> SAVE My name is Sara
+I bought 4 books for 50 each and a pen for 20, how much from 500 is left? -> SUM 500-(4*50+20)
+I got 20 percent off and paid 160, what was the price? -> SUM 160/(1-0.20)
+do you like music? -> TALK
+what is a reminder? -> TALK
+how long from 9:40 to 1:15? -> TALK
+I want to tell you something -> TALK
+\u0986\u09AE\u09BE\u09B0 \u09AD\u09BE\u09B2\u09CB \u09B2\u09BE\u0997\u099B\u09C7 \u09A8\u09BE -> TALK`;
+  function mend(L3, text, now) {
+    const said = [...digits(text).matchAll(/\b(\d{1,2})(?:[:.](\d\d))? ?(a\.?m|p\.?m)\b/gi)].map((m) => `${two2(+m[1] % 12 + (/^p/i.test(m[3]) ? 12 : 0))}:${m[2] || "00"}`);
+    let n = 0;
+    for (const c of L3) {
+      const k = { set_alarm: "time", add_routine: "time", add_reminder: "when" }[c.name];
+      if (!k) continue;
+      const t = c.args[k].slice(-5);
+      if (said.length && !said.includes(t)) c.args[k] = c.args[k].slice(0, -5) + said[Math.min(n, said.length - 1)];
+      n++;
+      if (k === "when") {
+        const d = new Date(c.args.when);
+        if (d < now - 6e4) {
+          if (now - d < 864e5) {
+            d.setDate(d.getDate() + 1);
+            c.args.when = `${day(d)}T${two2(d.getHours())}:${two2(d.getMinutes())}`;
+          } else {
+            c.name = "save_memory";
+            c.args = { fact: text.replace(/^(?:please )?remember (?:that )?/i, "").slice(0, 200) };
+          }
+        }
+      }
+    }
+  }
+  var JOB = /\b(?:open|call|ring|phone|dial|message|text|tell|let .* know|inform|play|put|song|music|sound|hear|loud|quiet|volume|alarm|wake|get me up|remind|forget|remember|timer|routine|every day|torch|light|dark|camera|photo|picture|selfie|battery|charge|wi-?fi|bluetooth|settings?|way to|get to|navigate|directions?|search|look up|find|weather|rain|news|price|save|my name|i am studying|cat|turn|switch|start|stop|set|add|show|gan|gaan|gaana|jano|janao|janay|bolo|den|dao|daw|koro|khuje|khojo|phone|alo|ondhokar|brishti|dam|khobor)\b|খোল|খুল|কল|ফোন|লাগিয়ে|লাগিয়ে|সাথে .*কথা বল|পাঠা|মেসেজ|জানা|বলে দ|চালা|বাজা|গান|শোনা|মনে করি|মনে রা|ভুলে না|অ্যালার্ম|জাগ|ডেকে|টাইমার|রুটিন|আলো|অন্ধকার|লাইট|টর্চ|ছবি|ক্যামেরা|চার্জ|সাউন্ড|ভলিউম|আওয়াজ|আওয়াজ|সার্চ|খুঁজ|খোঁজ|রাস্তা|যাব|আবহাওয়া|আবহাওয়া|বৃষ্টি|খবর|দাম|বন্ধ কর|চালু|সেট|যোগ কর|বিড়াল|বিড়াল|আমার নাম|সেভ/i;
+  var LINE = /^[ \t*`-]*(OPEN|CALL|MSG|PLAY|MUSIC|ALARM|TIMER|REMIND|ROUTINE|VOLUME|TORCH|CAMERA|BATTERY|SETTINGS|GO|SITE|WEATHER|WEB|SUM|SAVE|CAT)(?=[ :`*\n]|$)[ :`*]*(.*?)[`*. ]*$/;
+  function orders(t) {
+    const L3 = [];
+    for (const x of String(t || "").split("\n")) {
+      const m = LINE.exec(x);
+      if (!m) continue;
+      const a = m[2].trim(), p = a.split(/ *[;|] */), d = digits(a), c = (name, args = {}) => L3.push({ name, args });
+      switch (m[1]) {
+        case "OPEN":
+          if (a && a !== "app") c("open_app", { name: a });
+          break;
+        case "CALL":
+          if (a) c("call_person", { name: a });
+          break;
+        case "MSG":
+          if (/^app$/i.test(p[0]) && p[1] === "name") break;
+          if (p.length >= 3) c("send_message", { app: p[0].toLowerCase(), name: p[1], text: p.slice(2).join("; ") });
+          else if (p.length === 2) c("send_message", { app: "sms", name: p[0], text: p[1] });
+          break;
+        case "PLAY":
+          c("play_music", { query: /^song or singer$/i.test(a) ? "" : a });
+          break;
+        case "MUSIC":
+          c("control_music", { action: /next/i.test(a) ? "next" : /prev/i.test(a) ? "previous" : /resume/i.test(a) ? "resume" : "pause" });
+          break;
+        case "ALARM": {
+          const h = /(\d{1,2}):(\d\d)/.exec(d);
+          if (h) c("set_alarm", { time: `${two2(+h[1])}:${h[2]}` });
+          break;
+        }
+        case "TIMER":
+          if (parseFloat(d) > 0) c("set_timer", { seconds: parseFloat(d) });
+          break;
+        case "REMIND": {
+          const h = /(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d)/.exec(d);
+          if (h && p[1]) c("add_reminder", { when: `${h[1]}T${h[2]}`, text: p.slice(1).join("; ") });
+          break;
+        }
+        case "ROUTINE": {
+          const h = /(\d{1,2}):(\d\d)/.exec(d);
+          if (h && p[1]) c("add_routine", { time: `${two2(+h[1])}:${h[2]}`, title: p.slice(1).join("; ") });
+          break;
+        }
+        case "VOLUME":
+          c("volume", /\d/.test(d) ? { action: "set", value: Math.min(100, parseInt(/\d+/.exec(d)[0])) } : { action: /up/i.test(a) ? "up" : /mute/i.test(a) ? "mute" : "down" });
+          break;
+        case "TORCH":
+          c("flashlight", { on: !/off/i.test(a) });
+          break;
+        case "CAMERA":
+          c("camera");
+          break;
+        case "BATTERY":
+          c("phone_status");
+          break;
+        case "SETTINGS":
+          c("open_settings", { page: /wi-?fi/i.test(a) ? "wifi" : /blue/i.test(a) ? "bluetooth" : "all" });
+          break;
+        case "GO":
+          if (a) c("navigate", { place: a });
+          break;
+        case "SITE":
+          if (a) c("open_website", { site: p[0].toLowerCase(), query: p.slice(1).join(" ") });
+          break;
+        case "WEATHER":
+          c("weather", { place: /^(?:here|now|today|place)?$/i.test(a) ? "" : a });
+          break;
+        case "WEB": {
+          const q = a.replace(/^search words ?;? ?/i, "");
+          if (q) c("web_search", { query: q });
+          break;
+        }
+        case "SUM":
+          if (a) c("calculate", { expression: a.replace(/=.*$/, "") });
+          break;
+        case "SAVE":
+          if (a) c("save_memory", { fact: a });
+          break;
+        case "CAT":
+          c("cat", { show: !/off/i.test(a) });
+          break;
+      }
+    }
+    return L3.slice(0, 5);
+  }
+  var local2 = (mem) => `You are Heer (\u09B9\u09C0\u09B0), a warm, clever friend and assistant living in this phone. You are female. Amir made you. If asked which model you are: Gemma 4 E2B, an open model running on this phone. Answer in the language of the user's last message; in Bangla use Bangla letters, say "\u09A4\u09C1\u09AE\u09BF", never "\u0986\u09AA\u09A8\u09BF", and use easy everyday words. Start with the answer. ${tiny() ? "One to three short sentences." : "Small question, one or two sentences; big question, a full answer."} If you are not sure of a fact, say so; never invent. Check a puzzle against each fact before you answer. In this talk you cannot do things on the phone, so never say you did. No emoji, no "How can I help you?".
+${[about(), ...mem.slice(0, tiny() ? 8 : 40).map((m) => "- " + m.fact)].filter(Boolean).join("\n")}`;
   var system = (mem) => {
     var _a;
-    return tiny() ? `You are Heer (\u09B9\u09C0\u09B0), a warm, clever friend and assistant living in this phone. You are female. Amir made you. Answer in the language of the user's last message; in Bangla say "\u09A4\u09C1\u09AE\u09BF" and use easy everyday words. One to three short sentences. If you are not sure of a fact, say so; never invent. You cannot do things on the phone in this talk, so never say you did. No emoji, no "How can I help you?".
-${[about(), ...mem.slice(0, 8).map((m) => "- " + m.fact)].filter(Boolean).join("\n")}` : `You are Heer (\u09B9\u09C0\u09B0), a private assistant living in this Android phone. You are female: calm, sharp, warm, like a clever friend. Amir created the Heer app. If asked which model you are, say the truth: ${mode() === "phone" ? "Gemma 4 E2B, an open model running on this phone" : (_a = CLOUD[mode()]) == null ? void 0 : _a.name}.
+    return mode() === "phone" ? local2(mem) : `You are Heer (\u09B9\u09C0\u09B0), a private assistant living in this Android phone. You are female: calm, sharp, warm, like a clever friend. Amir created the Heer app. If asked which model you are, say the truth: ${mode() === "phone" ? "Gemma 4 E2B, an open model running on this phone" : (_a = CLOUD[mode()]) == null ? void 0 : _a.name}.
 
 RULES
 - If the user wants something done on the phone, call the right tool now. Never say you did something unless a tool result says so. Never promise to do it later.
@@ -931,7 +1144,7 @@ ${[about(), ...mem.map((m) => "- " + m.fact)].filter(Boolean).join("\n") || "- n
   };
   async function mind() {
     const k = [pref("chat"), mode(), about(), pref("web", "off")].join("|");
-    if ((known == null ? void 0 : known.k) !== k) missed = [], known = { k, sys: system(await memory()), tools: schema(), key: k + "|" + Date.now() };
+    if ((known == null ? void 0 : known.k) !== k) missed = [], known = { k, sys: system(await memory()), tools: mode() === "phone" ? [] : schema(), key: k + "|" + Date.now() };
     return known;
   }
   var past = (all, n) => {
@@ -946,7 +1159,7 @@ ${[about(), ...mem.map((m) => "- " + m.fact)].filter(Boolean).join("\n") || "- n
       if (!(await phone("brain.state")).ready) return;
       const m = await mind(), all = (await messages()).filter((x) => x.content);
       if (active) return;
-      await phone("brain.warm", { key: m.key, system: m.sys, history: past(all, tiny() ? 4 : 12), tools: m.tools });
+      await phone("brain.warm", { prompt: LANE, key: m.key, system: m.sys, history: past(all, tiny() ? 4 : 12), tools: m.tools });
     } catch {
     }
   }
@@ -1021,7 +1234,7 @@ ${[about(), ...mem.map((m) => "- " + m.fact)].filter(Boolean).join("\n") || "- n
   };
   async function answer(text, { voice = false, ui }) {
     var _a;
-    const bn = bangla(text), acts = [];
+    const bn = bangla(text) || banglish(text), acts = [];
     await save("user", text);
     const turn = { said: text, bn, seen: /* @__PURE__ */ new Set(), approve: ui.approve, choose: ui.choose };
     active = { off: false };
@@ -1101,11 +1314,55 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
         return finish();
       }
       const cloud2 = mode() !== "phone", { sys, tools, key: key2 } = await mind(), all = (await messages()).filter((m) => m.content), hist = past(all.slice(0, -1), cloud2 ? 30 : tiny() ? 4 : 12);
+      if (mode() === "phone") {
+        const nums = (digits(text).match(/\d+/g) || []).length, job = JOB.test(text) && !/\b(?:phone |mobile )?number of\b|\btranslate\b|নাম্বার কত|অনুবাদ|\b(?:write|explain)\b.*\b(?:code|function|poem|story|essay|email|letter)\b/i.test(text), count = nums > 1 && HARD(text) && !/\d:\d\d|machine|মেশিন|\bage\b|বয়স/i.test(digits(text)) && (voice || !/more than|less than|together|twice|একসাথে|বেশি|দ্বিগুণ/i.test(text));
+        if (job || count) {
+          ui.step("think");
+          phone("brain.state").then((b) => {
+            if (!b.loaded && !me.off && !said) ui.step("wake");
+          });
+          const now = /* @__PURE__ */ new Date(), line = await phone("brain.order", { prompt: LANE, text: `[Now: ${now.toLocaleDateString("en-GB", { weekday: "long" })} ${day(now)}T${two2(now.getHours())}:${two2(now.getMinutes())}]
+${text.slice(0, 400)} ->` });
+          if (me.off) return finish();
+          const seen2 = /* @__PURE__ */ new Set(), todo = orders(line).filter((c) => {
+            const k = JSON.stringify(c);
+            if (seen2.has(k)) return false;
+            seen2.add(k);
+            return true;
+          }).filter((c) => c.name !== "calculate" || /[-+*/]/.test(c.args.expression));
+          mend(todo, text, now);
+          const L3 = [];
+          let found = "";
+          for (const c of todo) {
+            const x = await doIt(c.name, c.args);
+            if (me.off) return finish();
+            if (x.denied) {
+              L3.push(/stay offline/.test(x.text) ? bn ? "\u09A0\u09BF\u0995 \u0986\u099B\u09C7, \u0985\u09AB\u09B2\u09BE\u0987\u09A8\u09C7\u0987 \u09A5\u09BE\u0995\u09B2\u09BE\u09AE\u0964" : "Okay, I stay offline." : bn ? "\u09A0\u09BF\u0995 \u0986\u099B\u09C7, \u0995\u09B0\u09B2\u09BE\u09AE \u09A8\u09BE\u0964" : "Okay, I didn't do it.");
+              break;
+            }
+            if (x.ok && c.name === "web_search") found = x.text;
+            else L3.push(x.ok ? reply({ tool: c.name, args: c.args }, x.text, bn) : problem(x.text, bn));
+          }
+          if (L3.length && !found) {
+            out(L3.join(" "));
+            return finish();
+          }
+          if (found) {
+            const m = await mind();
+            const x = await askPhone({ key: m.key, system: m.sys, history: [], tools: [], think: false, input: { role: "user", content: `Search results:
+${found.slice(0, tiny() ? 900 : 2500)}
+
+Answer this from the results in one to three sentences${bn ? ", in easy Bangla" : ""}: ${text}` } }, out);
+            if (!said.trim()) out(x.content);
+            return finish();
+          }
+        }
+      }
       asked = true;
-      const sums = HARD(text) && (digits(text).match(/\d+/g) || []).length > 1 && !tiny();
+      const sums = HARD(text) && (digits(text).match(/\d+/g) || []).length > 1;
       const input = await status() + (!cloud2 && missed.length ? `[Meanwhile, without you having to think: ${missed.splice(0).slice(-4).join(" ")}]
-` : "") + text + (voice && sums ? "\n(Turn this into one expression and use calculate. For clock times just work it out.)" : "") + (voice ? TALK[bn ? "bn" : "en"] : bn ? '\n(\u09AC\u09BE\u0982\u09B2\u09BE\u09AF\u09BC, \u09B8\u09B9\u099C \u099A\u09B2\u09BF\u09A4 \u09AD\u09BE\u09B7\u09BE\u09AF\u09BC \u0989\u09A4\u09CD\u09A4\u09B0 \u09A6\u09BE\u0993\u0964 "\u0986\u09AA\u09A8\u09BF" \u09A8\u09BE, "\u09A4\u09C1\u09AE\u09BF" \u09AC\u09B2\u09CB\u0964)' : "\n(Answer in English, unless this message asks for another language.)");
-      const order = ORDER.test(text), think = HARD(text) && !voice && !tiny();
+` : "") + text + (sums && cloud2 ? "\n(Turn this into one expression and use calculate.)" : "") + (voice ? TALK[bn ? "bn" : "en"] : bn ? '\n(\u09AC\u09BE\u0982\u09B2\u09BE\u09AF\u09BC, \u09B8\u09B9\u099C \u099A\u09B2\u09BF\u09A4 \u09AD\u09BE\u09B7\u09BE\u09AF\u09BC \u0989\u09A4\u09CD\u09A4\u09B0 \u09A6\u09BE\u0993\u0964 "\u0986\u09AA\u09A8\u09BF" \u09A8\u09BE, "\u09A4\u09C1\u09AE\u09BF" \u09AC\u09B2\u09CB\u0964)' : /\b(?:translate|in bangla|in bengali|to bangla)\b/i.test(text) ? "" : "\n(Answer in English, unless this message asks for another language.)");
+      const order2 = ORDER.test(text), think = HARD(text) && !voice && !tiny();
       let nudged = false, step2 = 0;
       const seen = /* @__PURE__ */ new Map();
       let failed = 0;
@@ -1113,7 +1370,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
       let next = { role: "user", content: input };
       for (; step2 < 8; step2++) {
         let held = "", shown = false;
-        const hold = order || acts.length > 0, onText = (t) => {
+        const hold = order2 || acts.length > 0, onText = (t) => {
           if (hold) held += t;
           else {
             shown = true;
@@ -1139,14 +1396,14 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
             out(bn ? `\u0989\u09A4\u09CD\u09A4\u09B0: ${bnd(+(+sum).toFixed(2))}\u0964` : `The answer is ${+(+sum).toFixed(2)}.`);
             break;
           }
-          if (order && !acts.length && !nudged && CLAIM.test(r.content)) {
+          if (cloud2 && order2 && !acts.length && !nudged && CLAIM.test(r.content)) {
             nudged = true;
             const n = "[Automatic check: no tool was used, so nothing has happened yet. If something should be done, call the tool now. Otherwise answer without claiming that you did it.]";
             msgs.push({ role: "assistant", content: r.content }, { role: "user", content: n });
             next = { role: "user", content: n };
             continue;
           }
-          out(nudged && !acts.length && CLAIM.test(words2) ? bn ? "\u098F\u099F\u09BE \u0995\u09B0\u09A4\u09C7 \u09AA\u09BE\u09B0\u09B2\u09BE\u09AE \u09A8\u09BE\u0964 \u098F\u0995\u099F\u09C1 \u0985\u09A8\u09CD\u09AF\u09AD\u09BE\u09AC\u09C7 \u09AC\u09B2\u09AC\u09C7?" : "I couldn't do that. Can you say it another way?" : words2);
+          out((nudged || !cloud2 && order2) && !acts.length && CLAIM.test(words2) ? bn ? "\u098F\u099F\u09BE \u0995\u09B0\u09A4\u09C7 \u09AA\u09BE\u09B0\u09B2\u09BE\u09AE \u09A8\u09BE\u0964 \u098F\u0995\u099F\u09C1 \u0985\u09A8\u09CD\u09AF\u09AD\u09BE\u09AC\u09C7 \u09AC\u09B2\u09AC\u09C7?" : "I couldn't do that. Can you say it another way?" : words2);
           break;
         }
         const results = [];
@@ -1164,8 +1421,8 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
           results.push({ name: c.name, content: x.text, ok: x.ok });
           msgs.push({ role: "tool", tool_call_id: c.id, content: x.text });
         }
-        if (!cloud2 && results.length === 1 && results[0].ok && SHORT.has(real(r.calls[0]).name) && !/\b(and|then|also)\b|,|এবং|তারপর|আর /i.test(text)) {
-          out(reply({ tool: real(r.calls[0]).name, args: real(r.calls[0]).args }, results[0].content, bn));
+        if (!cloud2 && results.every((x, i) => x.ok && (SHORT.has(real(r.calls[i]).name) || ["calculate", "add_routine", "save_memory", "weather"].includes(real(r.calls[i]).name)))) {
+          out(results.map((x, i) => reply({ tool: real(r.calls[i]).name, args: real(r.calls[i]).args }, x.content, bn)).join(" "));
           break;
         }
         if (failed >= 3) {

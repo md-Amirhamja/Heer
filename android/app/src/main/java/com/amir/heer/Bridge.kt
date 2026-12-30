@@ -46,6 +46,7 @@ class Bridge(val act: MainActivity, private val web: WebView) {
         "brain.load" -> brain.load()
         "brain.warm" -> brain.warm(a)
         "brain.ask" -> brain.ask(a) { event("think", JSONObject().put("id", a.optInt("stream")).put("d", it)) }
+        "brain.order" -> brain.order(a)
         "brain.stop" -> brain.stop()
         "hear" -> { voice.listen(a.optString("lang", "en-US"), a.optBoolean("offline")); true }
         "hear.stop" -> { voice.stopListening(); true }

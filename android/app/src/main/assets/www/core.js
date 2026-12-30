@@ -99,6 +99,7 @@ const TOOLS = [
   { hide: true, name: 'navigate', desc: 'Show the way to a place in the map app.', p: { place: S('') }, run: async a => { await phone('url', { url: 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(a.place) }); return `Showing the way to ${a.place}.`; } },
   { hide: true, name: 'phone_status', desc: 'Battery, free space and volume of this phone.', p: {}, run: async () => { const s = await phone('status'); return `Battery ${s.battery}%${s.charging ? ', charging' : ''}. Free space ${s.freeGb} GB. Volume ${s.volume}%.`; } },
   { name: 'phone_control', desc: 'Sound, torch, music buttons, camera, battery, settings pages, the way to a place, the cat.', p: { do: S('', { enum: Object.keys(CONTROL) }), value: S('0-100 for set_volume, the place for navigate') }, opt: ['value'], run: () => { throw new Error('Unknown.'); } },
+  { hide: true, name: 'span', desc: '', p: { minutes: { type: 'number' } }, run: async a => { const h = Math.floor(a.minutes / 60), m = a.minutes % 60; return `It takes ${[h && `${h} hour${h > 1 ? 's' : ''}`, m && `${m} minutes`].filter(Boolean).join(' and ') || 'no time'}.`; } },
   { hide: true, name: 'cat', desc: 'Show or hide the cat.', p: { show: { type: 'boolean' } }, run: async a => { const on = String(a.show) !== 'false', s = await phone('pet', { on }); if (on && !s.over) { await phone('over.allow'); return 'The cat needs the permission "Display over other apps". Turn it on for Heer, then come back.'; } return on ? 'Here is your cat.' : 'The cat went home.'; } },
   { name: 'tell_time', desc: 'The current time or date.', p: { date: { type: 'boolean' } }, opt: ['date'], hide: true, run: async a => { const n = new Date(); return a.date ? `It is ${n.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.` : `It is ${hm(n)}.`; } },
   { name: 'prayer_times', desc: 'Prayer times today and the next prayer.', p: {}, when: muslim, run: async () => { const p = prayers(), n = nextPrayer(); return `Next is ${n.name} at ${hm(n.at)}. Today: ${NAMES.map(k => `${k} ${hm(p[k])}`).join(', ')}.`; } },
@@ -115,10 +116,9 @@ const TOOLS = [
 ];
 const NO = () => { throw Object.assign(new Error('The user said NO to this. Do not try it again. Ask what they would like instead.'), { denied: true }); };
 const like = (L, k, q) => { const w = q.toLowerCase().split(/\s+/).filter(x => x.length > 1); return L.map(r => [w.filter(x => r[k].toLowerCase().includes(x)).length, r]).filter(x => x[0]).sort((a, b) => b[0] - a[0])[0]?.[1]; };
-const CORE = new Set();
-/** A phone with little memory: the same offline brain, with a short instruction and no tools. The quick commands do the jobs there. */
+/** A phone with little memory: the same offline brain, with a shorter memory of the talk. */
 export const tiny = () => mode() === 'phone' && info.ram < 5.4;
-const map = new Map(TOOLS.map(t => [t.name, t])), usable = () => TOOLS.filter(t => !t.hide && (!t.when || t.when()) && (t.name !== 'read_webpage' || net()) && !(tiny() && !CORE.has(t.name)));
+const map = new Map(TOOLS.map(t => [t.name, t])), usable = () => TOOLS.filter(t => !t.hide && (!t.when || t.when()) && (t.name !== 'read_webpage' || net()) );
 export const schema = () => usable().map(t => ({ name: t.name, description: t.desc, parameters: { type: 'object', properties: t.p, required: Object.keys(t.p).filter(k => !t.opt?.includes(k)) } }));
 export async function use(name, args, turn) {
   const t = map.get(name); if (!t || (t.when && !t.when())) return { ok: false, text: `Error: there is no tool called ${name}.` };
@@ -130,9 +130,11 @@ export async function use(name, args, turn) {
 /* What she says after a simple order, without thinking about it. */
 const BNP = { fajr: 'ফজর', dhuhr: 'যোহর', asr: 'আসর', maghrib: 'মাগরিব', isha: 'এশা' }, bnd = s => String(s).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 export function reply(c, out, bn) {
-  if (!bn) { if (c.tool === 'calculate') return `That is ${out.split(' = ').at(-1)}.`; if (c.tool === 'send_message') return out.includes('choose') ? out.replace('The user has to choose', 'Choose').replace('and press', 'and press') : out.replace('The user only has to press send.', 'Just press send.'); if (c.tool === 'open_settings') return `Here are the settings. Switch it there; Android does not let me do that part.`; if (c.tool === 'call_person') return out.replace('The user has to press the call button.', 'Press the call button.'); return out; }
+  if (!bn) { if (c.tool === 'save_memory') return 'I will remember that.'; if (c.tool === 'calculate') return `That is ${out.split(' = ').at(-1)}.`; if (c.tool === 'send_message') return out.includes('choose') ? out.replace('The user has to choose', 'Choose').replace('and press', 'and press') : out.replace('The user only has to press send.', 'Just press send.'); if (c.tool === 'open_settings') return `Here are the settings. Switch it there; Android does not let me do that part.`; if (c.tool === 'call_person') return out.replace('The user has to press the call button.', 'Press the call button.'); return out; }
   const a = c.args, t = x => { const h = +x.slice(0, 2), m = +x.slice(3, 5); return `${h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 16 ? 'দুপুর' : h < 18 ? 'বিকাল' : h < 20 ? 'সন্ধ্যা' : 'রাত'} ${bnd(h % 12 || 12)}টা${m ? ` ${bnd(m)} মিনিট` : ''}`; }, now = d => t(`${two(d.getHours())}:${two(d.getMinutes())}`);
   switch (c.tool) {
+    case 'span': return `${[Math.floor(a.minutes / 60) && bnd(Math.floor(a.minutes / 60)) + ' ঘণ্টা', a.minutes % 60 && bnd(a.minutes % 60) + ' মিনিট'].filter(Boolean).join(' ')} লাগবে।`;
+    case 'add_routine': return `রুটিনে যোগ করলাম: ${a.title}।`; case 'save_memory': return 'মনে রাখলাম।';
     case 'calculate': return bnd(out.split(' = ').at(-1)) + '।';
     case 'open_app': return `${out.replace(/^Opened |\.$/g, '')} খুলে দিলাম।`; case 'open_website': return a.query ? `"${a.query}" সার্চ করে দিলাম।` : 'খুলে দিলাম।'; case 'call_person': return /^Calling/.test(out) ? `${out.replace(/^Calling |\.$/g, '')}-কে কল দিচ্ছি।` : 'নাম্বার তৈরি, কল বোতামটা চাপো।'; case 'send_message': return out.includes('choose') ? `মেসেজ তৈরি। ${a.name}-কে বেছে নিয়ে সেন্ড চাপো।` : 'মেসেজ লিখে দিলাম, শুধু সেন্ড চাপো।';
     case 'set_alarm': return `${t(a.time)}য় অ্যালার্ম দিলাম।`; case 'set_timer': return 'টাইমার চালু করলাম।'; case 'add_reminder': return `ঠিক আছে, ${now(new Date(a.when))}য় মনে করিয়ে দেব: ${a.text}`; case 'play_music': return `${/"(.+)"/.exec(out)?.[0] || 'গান'} চালাচ্ছি।`; case 'control_music': return { pause: 'থামালাম।', stop: 'গান বন্ধ।', next: 'পরেরটা দিচ্ছি।', previous: 'আগেরটা দিচ্ছি।', resume: 'আবার চালাচ্ছি।' }[a.action];
@@ -146,8 +148,77 @@ export function reply(c, out, bn) {
 export const CLOUD = { gemini: { name: 'Google Gemini', url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', models: 'https://generativelanguage.googleapis.com/v1beta/openai/models', model: 'gemini-3.8-flash', get: 'https://aistudio.google.com/apikey' }, claude: { name: 'Claude', url: 'https://api.anthropic.com/v1/chat/completions', model: 'claude-sonnet-5-6', get: 'https://platform.claude.com/settings/keys' }, openai: { name: 'OpenAI', url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4.1-mini', get: 'https://platform.openai.com/api-keys' } };
 export const mode = () => pref('brain', 'phone');
 const about = () => { const L = []; if (pref('name')) L.push('Name: ' + pref('name')); if (pref('gender')) L.push('Gender: ' + pref('gender')); if (pref('religion')) L.push(`Religion: ${pref('religion')}. Respect it; mention prayer only for Muslims, and never bring religion up yourself.`); if (pref('age')) L.push(`Age: ${pref('age')}${+pref('age') < 18 ? '. A young person: keep everything suitable and simple.' : ''}`); if (pref('city')) L.push('City: ' + pref('city')); return L.map(x => '- ' + x).join('\n'); };
-export const system = mem => tiny() ? `You are Heer (হীর), a warm, clever friend and assistant living in this phone. You are female. Amir made you. Answer in the language of the user's last message; in Bangla say "তুমি" and use easy everyday words. One to three short sentences. If you are not sure of a fact, say so; never invent. You cannot do things on the phone in this talk, so never say you did. No emoji, no "How can I help you?".
-${[about(), ...mem.slice(0, 8).map(m => '- ' + m.fact)].filter(Boolean).join('\n')}` : `You are Heer (হীর), a private assistant living in this Android phone. You are female: calm, sharp, warm, like a clever friend. Amir created the Heer app. If asked which model you are, say the truth: ${mode() === 'phone' ? 'Gemma 4 E2B, an open model running on this phone' : CLOUD[mode()]?.name}.
+/* ---------- the order lane ----------
+   What sounds like a job goes to a second, very short talk with the same offline brain. It only turns words into order lines, so it needs a second or two instead of ten. */
+const LANE = `You turn what the user says to their phone into order lines. Answer only with lines from this list, nothing else. If it is only talk, a question or a feeling, and nothing should be done on the phone: TALK
+
+OPEN app
+CALL name
+MSG app ; name ; text
+PLAY song or singer
+MUSIC pause|resume|next|previous
+ALARM HH:MM
+TIMER seconds
+REMIND YYYY-MM-DDTHH:MM ; text
+ROUTINE HH:MM ; text
+VOLUME up|down|mute|0-100
+TORCH on|off
+CAMERA
+BATTERY
+SETTINGS wifi|bluetooth|all
+GO place
+SITE youtube|google|facebook ; search words
+WEATHER place
+WEB search words
+SUM expression with + - * / ( )
+SAVE fact about the user
+CAT on|off
+
+[Now: Monday 2026-03-02T14:10]
+put on something by Adele -> PLAY Adele
+play something calm for the night -> PLAY calm night music
+I do not like this song, another one -> MUSIC next
+tell Sumon on whatsapp I am coming -> MSG whatsapp ; Sumon ; I am coming
+it is dark in here -> TORCH on
+I cannot hear it -> VOLUME up
+ভাইয়ার সাথে কথা বলব -> CALL ভাইয়া
+remind me about the soup in 15 minutes -> REMIND 2026-03-02T14:25 ; the soup
+put walking in my daily routine at 7 am and wake me at 6 -> ROUTINE 07:00 ; walking
+ALARM 06:00
+open maps and set volume to 30 -> OPEN maps
+VOLUME 30
+how do I get to the airport -> GO airport
+show my photos -> OPEN gallery
+remember that my exam is on 5 May -> SAVE My exam is on 5 May
+my name is Sara -> SAVE My name is Sara
+I bought 4 books for 50 each and a pen for 20, how much from 500 is left? -> SUM 500-(4*50+20)
+I got 20 percent off and paid 160, what was the price? -> SUM 160/(1-0.20)
+do you like music? -> TALK
+what is a reminder? -> TALK
+how long from 9:40 to 1:15? -> TALK
+I want to tell you something -> TALK
+আমার ভালো লাগছে না -> TALK`;
+/** The small brain sometimes gets a clock time wrong. The times you really said win, and a time that has passed today means tomorrow. */
+function mend(L, text, now) {
+  const said = [...quick.digits(text).matchAll(/\b(\d{1,2})(?:[:.](\d\d))? ?(a\.?m|p\.?m)\b/gi)].map(m => `${two(+m[1] % 12 + (/^p/i.test(m[3]) ? 12 : 0))}:${m[2] || '00'}`); let n = 0;
+  for (const c of L) { const k = { set_alarm: 'time', add_routine: 'time', add_reminder: 'when' }[c.name]; if (!k) continue; const t = c.args[k].slice(-5); if (said.length && !said.includes(t)) c.args[k] = c.args[k].slice(0, -5) + said[Math.min(n, said.length - 1)]; n++;
+    if (k === 'when') { const d = new Date(c.args.when); if (d < now - 6e4) { if (now - d < 864e5) { d.setDate(d.getDate() + 1); c.args.when = `${day(d)}T${two(d.getHours())}:${two(d.getMinutes())}`; } else { c.name = 'save_memory'; c.args = { fact: text.replace(/^(?:please )?remember (?:that )?/i, '').slice(0, 200) }; } } } }
+}
+const JOB = /\b(?:open|call|ring|phone|dial|message|text|tell|let .* know|inform|play|put|song|music|sound|hear|loud|quiet|volume|alarm|wake|get me up|remind|forget|remember|timer|routine|every day|torch|light|dark|camera|photo|picture|selfie|battery|charge|wi-?fi|bluetooth|settings?|way to|get to|navigate|directions?|search|look up|find|weather|rain|news|price|save|my name|i am studying|cat|turn|switch|start|stop|set|add|show|gan|gaan|gaana|jano|janao|janay|bolo|den|dao|daw|koro|khuje|khojo|phone|alo|ondhokar|brishti|dam|khobor)\b|খোল|খুল|কল|ফোন|লাগিয়ে|লাগিয়ে|সাথে .*কথা বল|পাঠা|মেসেজ|জানা|বলে দ|চালা|বাজা|গান|শোনা|মনে করি|মনে রা|ভুলে না|অ্যালার্ম|জাগ|ডেকে|টাইমার|রুটিন|আলো|অন্ধকার|লাইট|টর্চ|ছবি|ক্যামেরা|চার্জ|সাউন্ড|ভলিউম|আওয়াজ|আওয়াজ|সার্চ|খুঁজ|খোঁজ|রাস্তা|যাব|আবহাওয়া|আবহাওয়া|বৃষ্টি|খবর|দাম|বন্ধ কর|চালু|সেট|যোগ কর|বিড়াল|বিড়াল|আমার নাম|সেভ/i;
+export const LINE = /^[ \t*`-]*(OPEN|CALL|MSG|PLAY|MUSIC|ALARM|TIMER|REMIND|ROUTINE|VOLUME|TORCH|CAMERA|BATTERY|SETTINGS|GO|SITE|WEATHER|WEB|SUM|SAVE|CAT)(?=[ :`*\n]|$)[ :`*]*(.*?)[`*. ]*$/;
+export function orders(t) {
+  const L = []; for (const x of String(t || '').split('\n')) { const m = LINE.exec(x); if (!m) continue; const a = m[2].trim(), p = a.split(/ *[;|] */), d = quick.digits(a), c = (name, args = {}) => L.push({ name, args });
+    switch (m[1]) {
+      case 'OPEN': if (a && a !== 'app') c('open_app', { name: a }); break; case 'CALL': if (a) c('call_person', { name: a }); break; case 'MSG': if (/^app$/i.test(p[0]) && p[1] === 'name') break; if (p.length >= 3) c('send_message', { app: p[0].toLowerCase(), name: p[1], text: p.slice(2).join('; ') }); else if (p.length === 2) c('send_message', { app: 'sms', name: p[0], text: p[1] }); break;
+      case 'PLAY': c('play_music', { query: /^song or singer$/i.test(a) ? '' : a }); break; case 'MUSIC': c('control_music', { action: /next/i.test(a) ? 'next' : /prev/i.test(a) ? 'previous' : /resume/i.test(a) ? 'resume' : 'pause' }); break; case 'ALARM': { const h = /(\d{1,2}):(\d\d)/.exec(d); if (h) c('set_alarm', { time: `${two(+h[1])}:${h[2]}` }); break; } case 'TIMER': if (parseFloat(d) > 0) c('set_timer', { seconds: parseFloat(d) }); break;
+      case 'REMIND': { const h = /(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d)/.exec(d); if (h && p[1]) c('add_reminder', { when: `${h[1]}T${h[2]}`, text: p.slice(1).join('; ') }); break; } case 'ROUTINE': { const h = /(\d{1,2}):(\d\d)/.exec(d); if (h && p[1]) c('add_routine', { time: `${two(+h[1])}:${h[2]}`, title: p.slice(1).join('; ') }); break; }
+      case 'VOLUME': c('volume', /\d/.test(d) ? { action: 'set', value: Math.min(100, parseInt(/\d+/.exec(d)[0])) } : { action: /up/i.test(a) ? 'up' : /mute/i.test(a) ? 'mute' : 'down' }); break; case 'TORCH': c('flashlight', { on: !/off/i.test(a) }); break; case 'CAMERA': c('camera'); break; case 'BATTERY': c('phone_status'); break; case 'SETTINGS': c('open_settings', { page: /wi-?fi/i.test(a) ? 'wifi' : /blue/i.test(a) ? 'bluetooth' : 'all' }); break;
+      case 'GO': if (a) c('navigate', { place: a }); break; case 'SITE': if (a) c('open_website', { site: p[0].toLowerCase(), query: p.slice(1).join(' ') }); break; case 'WEATHER': c('weather', { place: /^(?:here|now|today|place)?$/i.test(a) ? '' : a }); break; case 'WEB': { const q = a.replace(/^search words ?;? ?/i, ''); if (q) c('web_search', { query: q }); break; } case 'SUM': if (a) c('calculate', { expression: a.replace(/=.*$/, '') }); break; case 'SAVE': if (a) c('save_memory', { fact: a }); break; case 'CAT': c('cat', { show: !/off/i.test(a) }); break;
+    } } return L.slice(0, 5);
+}
+const local = mem => `You are Heer (হীর), a warm, clever friend and assistant living in this phone. You are female. Amir made you. If asked which model you are: Gemma 4 E2B, an open model running on this phone. Answer in the language of the user's last message; in Bangla use Bangla letters, say "তুমি", never "আপনি", and use easy everyday words. Start with the answer. ${tiny() ? 'One to three short sentences.' : 'Small question, one or two sentences; big question, a full answer.'} If you are not sure of a fact, say so; never invent. Check a puzzle against each fact before you answer. In this talk you cannot do things on the phone, so never say you did. No emoji, no "How can I help you?".
+${[about(), ...mem.slice(0, tiny() ? 8 : 40).map(m => '- ' + m.fact)].filter(Boolean).join('\n')}`;
+export const system = mem => mode() === 'phone' ? local(mem) : `You are Heer (হীর), a private assistant living in this Android phone. You are female: calm, sharp, warm, like a clever friend. Amir created the Heer app. If asked which model you are, say the truth: ${mode() === 'phone' ? 'Gemma 4 E2B, an open model running on this phone' : CLOUD[mode()]?.name}.
 
 RULES
 - If the user wants something done on the phone, call the right tool now. Never say you did something unless a tool result says so. Never promise to do it later.
@@ -172,10 +243,10 @@ const TALK = { en: '\n(Spoken conversation: answer like on the phone, one to thr
 let sid = 1, active = null;
 /* What she knows is read once for each talk. A new memory is already in the talk itself, so nothing has to be read again. */
 let known = null, missed = []; export const fresh = () => { known = null; };
-async function mind() { const k = [pref('chat'), mode(), about(), pref('web', 'off')].join('|'); if (known?.k !== k) missed = [], known = { k, sys: system(await memory()), tools: schema(), key: k + '|' + Date.now() }; return known; }
+async function mind() { const k = [pref('chat'), mode(), about(), pref('web', 'off')].join('|'); if (known?.k !== k) missed = [], known = { k, sys: system(await memory()), tools: mode() === 'phone' ? [] : schema(), key: k + '|' + Date.now() }; return known; }
 const past = (all, n) => { let h = all.slice(-n); while (h[0]?.role === 'assistant') h = h.slice(1); return h.map(m => ({ role: m.role, content: m.content })); };
 /** Lets the offline brain read everything before you ask, so the first answer comes quickly too. */
-export async function warm() { if (mode() !== 'phone' || active) return; try { if (!(await phone('brain.state')).ready) return; const m = await mind(), all = (await messages()).filter(x => x.content); if (active) return; await phone('brain.warm', { key: m.key, system: m.sys, history: past(all, tiny() ? 4 : 12), tools: m.tools }); } catch {} }
+export async function warm() { if (mode() !== 'phone' || active) return; try { if (!(await phone('brain.state')).ready) return; const m = await mind(), all = (await messages()).filter(x => x.content); if (active) return; await phone('brain.warm', { prompt: LANE, key: m.key, system: m.sys, history: past(all, tiny() ? 4 : 12), tools: m.tools }); } catch {} }
 export const stop = () => { if (!active) return; active.off = true; active.no?.(); phone(active.cloud ? 'http.stop' : 'brain.stop', { stream: active.id }).catch(() => {}); };
 async function askPhone(o, onText) { const id = sid++; active.id = id; active.cloud = false; streams.set(id, onText); try { return await phone('brain.ask', { ...o, stream: id }); } finally { streams.delete(id); } }
 async function askCloud(o, onText) {
@@ -191,7 +262,7 @@ const SHORT = new Set(['open_app', 'open_website', 'call_person', 'send_message'
 const HARD = t => { const n = (t.match(/[\d০-৯]+/g) || []).length; return n >= 2 && /\b(how (many|much|long|far|old)|what (is|was|time)|left|each|total|percent|discount|average|speed|cost|price|arrives?|when)\b|কত|কয়|কয়|বাকি|মোট|গড়|গড়/i.test(t) || /\b(solve|prove|puzzle|riddle|logic|equation|integral|derivative|probability|taller|older|shortest|which (one )?is (more|less|bigger|smaller|faster|heavier)|can we be sure|two days (before|after)|day (before|after) (yesterday|tomorrow))\b|ধাঁধা|সমীকরণ|প্রমাণ কর|সমাধান/i.test(t); };
 /** One turn. ui: { text(t), reset(), step(label, bad), approve(title, detail), choose(title, list) } */
 export async function answer(text, { voice = false, ui }) {
-  const bn = bangla(text), acts = []; await save('user', text); const turn = { said: text, bn, seen: new Set(), approve: ui.approve, choose: ui.choose }; active = { off: false }; const me = active; let said = '', asked = false;
+  const bn = bangla(text) || quick.banglish(text), acts = []; await save('user', text); const turn = { said: text, bn, seen: new Set(), approve: ui.approve, choose: ui.choose }; active = { off: false }; const me = active; let said = '', asked = false;
   const out = t => { if (me.off) return; said += t; ui.text(t); }, finish = async () => { if (said || acts.length) { await save('assistant', said + (me.off ? ' …' : ''), acts); if (!asked) missed.push(`Me: ${text.slice(0, 200)} You: ${said.slice(0, 200)}`); } if (active === me) active = null; return said; };
   const doIt = async (name, args) => { ui.step(name, args); const r = await use(name, args, turn); acts.push({ name, args, out: r.text.slice(0, 500) }); if (!r.ok) ui.step(null, null, r.denied ? (bn ? 'তুমি না বলেছ' : 'You said no') : r.text.replace(/^Error: /, '')); return r; };
   try {
@@ -202,23 +273,33 @@ export async function answer(text, { voice = false, ui }) {
 if (!info.brainFits) { out(bn ? 'এটা বোঝার জন্য ব্রেইন লাগে, আর এই ফোনের মেমোরি তার জন্য কম। কল, মেসেজ, গান, অ্যালার্ম, হিসাব, রিমাইন্ডার এসব আমি ইন্টারনেট ছাড়াই পারি।' : 'I need a brain to understand that, and this phone has too little memory for it. Calls, messages, music, alarms, sums and reminders I can do without internet.'); return finish(); }
       out(bn ? 'এটার জন্য আমার ব্রেইন লাগবে। Settings থেকে একবার নামিয়ে নাও (২.৫ জিবি)। ততক্ষণ অ্যাপ খোলা, কল, মেসেজ, গান, অ্যালার্ম, টর্চ এসব আমি পারি।' : 'I need my brain for that. Get it once in Settings (2.5 GB). Until then I can open apps, call, write messages, play music, set alarms and reminders, and more.'); return finish(); }
     const cloud = mode() !== 'phone', { sys, tools, key } = await mind(), all = (await messages()).filter(m => m.content), hist = past(all.slice(0, -1), cloud ? 30 : tiny() ? 4 : 12);
-    asked = true; const sums = HARD(text) && (quick.digits(text).match(/\d+/g) || []).length > 1 && !tiny(); // spoken sums go to the calculator, which is faster than thinking
-    const input = await status() + (!cloud && missed.length ? `[Meanwhile, without you having to think: ${missed.splice(0).slice(-4).join(' ')}]\n` : '') + text + (voice && sums ? '\n(Turn this into one expression and use calculate. For clock times just work it out.)' : '') + (voice ? TALK[bn ? 'bn' : 'en'] : bn ? '\n(বাংলায়, সহজ চলিত ভাষায় উত্তর দাও। "আপনি" না, "তুমি" বলো।)' : '\n(Answer in English, unless this message asks for another language.)');
+    if (mode() === 'phone') {
+      const nums = (quick.digits(text).match(/\d+/g) || []).length, job = JOB.test(text) && !/\b(?:phone |mobile )?number of\b|\btranslate\b|নাম্বার কত|অনুবাদ|\b(?:write|explain)\b.*\b(?:code|function|poem|story|essay|email|letter)\b/i.test(text), count = nums > 1 && HARD(text) && !/\d:\d\d|machine|মেশিন|\bage\b|বয়স/i.test(quick.digits(text)) && (voice || !/more than|less than|together|twice|একসাথে|বেশি|দ্বিগুণ/i.test(text));
+      if (job || count) {
+        ui.step('think'); phone('brain.state').then(b => { if (!b.loaded && !me.off && !said) ui.step('wake'); }); const now = new Date(), line = await phone('brain.order', { prompt: LANE, text: `[Now: ${now.toLocaleDateString('en-GB', { weekday: 'long' })} ${day(now)}T${two(now.getHours())}:${two(now.getMinutes())}]\n${text.slice(0, 400)} ->` }); if (me.off) return finish();
+        const seen = new Set(), todo = orders(line).filter(c => { const k = JSON.stringify(c); if (seen.has(k)) return false; seen.add(k); return true; }).filter(c => c.name !== 'calculate' || /[-+*/]/.test(c.args.expression)); mend(todo, text, now); const L = []; let found = '';
+        for (const c of todo) { const x = await doIt(c.name, c.args); if (me.off) return finish(); if (x.denied) { L.push(/stay offline/.test(x.text) ? (bn ? 'ঠিক আছে, অফলাইনেই থাকলাম।' : 'Okay, I stay offline.') : bn ? 'ঠিক আছে, করলাম না।' : "Okay, I didn't do it."); break; } if (x.ok && c.name === 'web_search') found = x.text; else L.push(x.ok ? reply({ tool: c.name, args: c.args }, x.text, bn) : problem(x.text, bn)); }
+        if (L.length && !found) { out(L.join(' ')); return finish(); }
+        if (found) { const m = await mind(); const x = await askPhone({ key: m.key, system: m.sys, history: [], tools: [], think: false, input: { role: 'user', content: `Search results:\n${found.slice(0, tiny() ? 900 : 2500)}\n\nAnswer this from the results in one to three sentences${bn ? ', in easy Bangla' : ''}: ${text}` } }, out); if (!said.trim()) out(x.content); return finish(); }
+      }
+    }
+    asked = true; const sums = HARD(text) && (quick.digits(text).match(/\d+/g) || []).length > 1; // spoken sums go to the calculator, which is faster than thinking
+    const input = await status() + (!cloud && missed.length ? `[Meanwhile, without you having to think: ${missed.splice(0).slice(-4).join(' ')}]\n` : '') + text + (sums && cloud ? '\n(Turn this into one expression and use calculate.)' : '') + (voice ? TALK[bn ? 'bn' : 'en'] : bn ? '\n(বাংলায়, সহজ চলিত ভাষায় উত্তর দাও। "আপনি" না, "তুমি" বলো।)' : /\b(?:translate|in bangla|in bengali|to bangla)\b/i.test(text) ? '' : '\n(Answer in English, unless this message asks for another language.)');
     const order = ORDER.test(text), think = HARD(text) && !voice && !tiny(); let nudged = false, step = 0; const seen = new Map(); let failed = 0;
     const msgs = [{ role: 'system', content: sys }, ...hist.map(m => ({ role: m.role, content: m.content })), { role: 'user', content: input }]; let next = { role: 'user', content: input };
     for (; step < 8; step++) {
-      let held = '', shown = false; const hold = order || acts.length > 0, onText = t => { if (hold) held += t; else { shown = true; out(t); } }; ui.step('think'); if (!cloud && !step) phone('brain.state').then(b => { if (!b.loaded && !me.off && !said) ui.step('wake'); }); let r;
+      let held = '', shown = false; const hold = order || acts.length > 0, onText = t => { if (hold) held += t; else { shown = true; out(t); } };ui.step('think'); if (!cloud && !step) phone('brain.state').then(b => { if (!b.loaded && !me.off && !said) ui.step('wake'); }); let r;
       if (cloud) r = await askCloud({ messages: msgs, tools }, onText); else { const o = () => ({ key, system: sys, history: hist.map(m => ({ role: m.role, content: m.content })), tools, input: next, think }); r = await askPhone(o(), onText); if (r.again) r = await askPhone({ ...o(), history: hist.slice(-4).map(m => ({ role: m.role, content: m.content })) }, onText); }
       if (me.off) return finish(); const words = (held || (shown ? '' : r.content) || '').trim();
       if (!r.calls.length) {
         const sum = acts.length === 1 && acts[0].name === 'calculate' && / = (-?[\d.]+)$/.exec(acts[0].out)?.[1]; // the small brain sometimes copies a number wrongly
         if (sum && /\d/.test(quick.digits(words)) && !quick.digits(words).replace(/(\d),(?=\d)/g, '$1').includes(String(Math.round(+sum * 100) / 100))) { out(bn ? `উত্তর: ${bnd(+(+sum).toFixed(2))}।` : `The answer is ${+(+sum).toFixed(2)}.`); break; }
-        if (order && !acts.length && !nudged && CLAIM.test(r.content)) { nudged = true; const n = '[Automatic check: no tool was used, so nothing has happened yet. If something should be done, call the tool now. Otherwise answer without claiming that you did it.]'; msgs.push({ role: 'assistant', content: r.content }, { role: 'user', content: n }); next = { role: 'user', content: n }; continue; }
-        out(nudged && !acts.length && CLAIM.test(words) ? (bn ? 'এটা করতে পারলাম না। একটু অন্যভাবে বলবে?' : "I couldn't do that. Can you say it another way?") : words); break;
+        if (cloud && order && !acts.length && !nudged && CLAIM.test(r.content)) { nudged = true; const n = '[Automatic check: no tool was used, so nothing has happened yet. If something should be done, call the tool now. Otherwise answer without claiming that you did it.]'; msgs.push({ role: 'assistant', content: r.content }, { role: 'user', content: n }); next = { role: 'user', content: n }; continue; }
+        out((nudged || !cloud && order) && !acts.length && CLAIM.test(words) ? (bn ? 'এটা করতে পারলাম না। একটু অন্যভাবে বলবে?' : "I couldn't do that. Can you say it another way?") : words); break;
       }
       const results = []; msgs.push({ role: 'assistant', content: r.content || null, tool_calls: r.calls.map((c, i) => ({ id: c.id ||= `c${step}_${i}`, type: 'function', function: { name: c.name, arguments: JSON.stringify(c.args) }, ...(c.extra ? { extra_content: c.extra } : {}) })) });
       for (const c of r.calls) { const k = c.name + JSON.stringify(c.args), n = (seen.get(k) || 0) + 1; seen.set(k, n); const x = n > 1 ? { ok: false, text: 'You already did exactly this. Finish with your answer.' } : await doIt(real(c).name, real(c).args); if (me.off) return finish(); if (x.denied && !/stay offline/.test(x.text)) { out(bn ? 'ঠিক আছে, করলাম না।' : "Okay, I didn't do it."); return finish(); } if (!x.ok) failed++; results.push({ name: c.name, content: x.text, ok: x.ok }); msgs.push({ role: 'tool', tool_call_id: c.id, content: x.text }); }
-      if (!cloud && results.length === 1 && results[0].ok && SHORT.has(real(r.calls[0]).name) && !/\b(and|then|also)\b|,|এবং|তারপর|আর /i.test(text)) { out(reply({ tool: real(r.calls[0]).name, args: real(r.calls[0]).args }, results[0].content, bn)); break; }
+      if (!cloud && results.every((x, i) => x.ok && (SHORT.has(real(r.calls[i]).name) || ['calculate', 'add_routine', 'save_memory', 'weather'].includes(real(r.calls[i]).name)))) { out(results.map((x, i) => reply({ tool: real(r.calls[i]).name, args: real(r.calls[i]).args }, x.content, bn)).join(' ')); break; }
       if (failed >= 3) { out(problem(results.at(-1).content, bn)); break; }
       next = { role: 'tool', results: results.map(({ name, content }) => ({ name, content })) };
     }

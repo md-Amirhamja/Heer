@@ -67,7 +67,7 @@ class Ear private constructor(private val ctx: Context) {
     class Talk { private var room = 1e-5f; private var loud = 0; private var calm = 0; private var i = 0; var spoke = false; var start = 0; var done = false
         fun add(x: FloatArray): Float { var s = 0f; for (v in x) s += v * v; s /= x.size; i++
             val talk = s > maxOf(room * 6, 3e-6f); if (!talk) room += (s - room) * (if (s < room) .4f else .05f); if (talk) { loud++; calm = 0; if (loud >= 3 && !spoke) { spoke = true; start = i - loud } } else { calm++; if (calm > 2) loud = 0 }
-            if (spoke && calm >= 14) done = true; return s } }
+            if (spoke && calm >= 11) done = true; return s } }
 
     companion object { const val RATE = 16000; const val FRAME = 960
         val PACKS = mapOf("bn" to Pack("Sporer/sherpa-onnx-nemo-fastconformer-ctc-bn-int8/resolve/main", 138068943L, 15835L), "en" to Pack("csukuangfj/sherpa-onnx-nemo-ctc-en-conformer-small/resolve/main", 46419854L, 11611L))

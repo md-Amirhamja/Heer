@@ -36,6 +36,7 @@ class Brain private constructor(private val ctx: Context) {
     private var engine: Engine? = null
     private var talk: Conversation? = null
     private var talkKey = ""
+    private var lane: Conversation? = null
     @Volatile var gpu = false; private set
     @Volatile private var loading = false
 
@@ -97,7 +98,13 @@ class Brain private constructor(private val ctx: Context) {
     }
 
     /** Opens the talk {key, system, history, tools} and reads it through, so the first answer does not have to wait for that. */
-    @Synchronized fun warm(a: JSONObject): Boolean { if (!whole() || resting() || engine == null && tight()) return false; careful { load(); if (talk == null || a.getString("key") != talkKey) begin(a) }; return true }
+    @Synchronized fun warm(a: JSONObject): Boolean { if (!whole() || resting() || engine == null && tight()) return false; careful { load(); if (talk == null || a.getString("key") != talkKey) begin(a); if (a.has("prompt")) lane(a.getString("prompt")) }; return true }
+    /** A second short talk that only turns words into order lines. A new one is made ready after each order, so the last order never colours the next, and the next one takes about a second. */
+    private fun lane(prompt: String) = lane ?: engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(prompt), samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.1), automaticToolCalling = false, prefillPrefaceOnInit = true, maxOutputToken = 80)).also { lane = it }
+    @Synchronized fun order(a: JSONObject): String { val p = a.getString("prompt")
+        val x = careful { load(); val t0 = SystemClock.elapsedRealtime(); lane(p).sendMessage(Message.user(a.getString("text"))).contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }.also { store.pref("order", (SystemClock.elapsedRealtime() - t0).toString()) } }
+        store.pref("falls", "0"); kotlin.concurrent.thread(name = "lane") { synchronized(this) { if (engine != null) runCatching { careful { lane?.close(); lane = null; lane(p) } } } }
+        return x }
     private fun begin(a: JSONObject) {
         talk?.close(); talk = null; talkKey = ""
         fun make() = engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(a.getString("system")), initialMessages = messages(a.getJSONArray("history")), tools = tools(a.optJSONArray("tools")), samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.3), automaticToolCalling = false, prefillPrefaceOnInit = true))
@@ -127,7 +134,7 @@ class Brain private constructor(private val ctx: Context) {
         return JSONObject().put("content", said.toString()).put("calls", calls)
     }
     fun stop(): Boolean { runCatching { talk?.cancelProcess() }; talkKey = ""; return true }
-    @Synchronized fun close() { runCatching { talk?.close() }; runCatching { engine?.close() }; talk = null; engine = null; talkKey = "" }
+    @Synchronized fun close() { runCatching { lane?.close() }; lane = null; runCatching { talk?.close() }; runCatching { engine?.close() }; talk = null; engine = null; talkKey = "" }
 
     private fun messages(h: JSONArray) = (0 until h.length()).map { message(h.getJSONObject(it)) }
     private fun message(m: JSONObject): Message = when (m.getString("role")) {
