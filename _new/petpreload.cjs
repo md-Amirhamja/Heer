@@ -1,0 +1,2 @@
+const { contextBridge, ipcRenderer: i } = require('electron');
+contextBridge.exposeInMainWorld('pet', { tap: () => i.send('pet:tap'), over: on => i.send('pet:over', !!on), move: d => i.send('pet:move', +d), edge: d => i.invoke('pet:edge', +d), grab: () => i.send('pet:grab'), drag: () => i.send('pet:drag'), drop: () => i.send('pet:drop'), menu: () => i.send('pet:menu'), on: f => i.on('pet', (_, s) => f(s)) });

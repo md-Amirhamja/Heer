@@ -1,0 +1,41 @@
+# Builds Heer on real Windows, macOS and Linux computers.
+# Every push is tested. To publish downloads for everyone: Releases > Draft a new release > tag v1.0.0 > Publish.
+name: Build Heer
+on:
+  push:
+    branches: [main, master]
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, args: --win --x64 }
+          - { os: macos-latest, args: --mac --arm64 }
+          - { os: ubuntu-latest, args: --linux --x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm test
+      - name: Does she start?
+        shell: bash
+        run: |
+          HEER_HOME="$RUNNER_TEMP/heer" PORT=43990 node server.js & sleep 8
+          curl -fsS http://127.0.0.1:43990/who | grep heer
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - uses: actions/upload-artifact@v4
+        with: { name: "Heer for ${{ matrix.os }}", path: "dist/Heer-*.*" }
+      - name: Add to the release
+        if: github.event_name == 'release'
+        shell: bash
+        run: gh release upload "${{ github.event.release.tag_name }}" $(ls dist/Heer-*.{exe,dmg,AppImage} 2>/dev/null) --clobber
+        env: { GH_TOKEN: "${{ github.token }}" }
