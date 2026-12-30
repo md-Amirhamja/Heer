@@ -125,6 +125,10 @@ test('reminders are understood at once, in English and Bangla', async () => {
 test('only a newer release from the right place counts as an update', async () => {
   const src = fs.readFileSync('update.cjs', 'utf8'), m = { exports: {} }; new Function('require', 'exports', 'module', src)(n => n === 'electron' ? { app: {}, shell: {} } : n === 'fs' ? fs : path, m.exports, m); const { newer, read } = m.exports;
   assert.ok(newer('1.10.0', '1.9.2')); assert.ok(!newer('1.2.0', '1.2.0')); assert.ok(!newer('1.1.9', '1.2.0'));
-  const good = { tag_name: 'v1.3.0', html_url: 'https://github.com/md-Amirhamja/Heer/releases/tag/v1.3.0' }; assert.equal(read(good).version, '1.3.0');
-  assert.equal(read({ ...good, html_url: 'https://example.com/x' }), null); assert.equal(read({ ...good, prerelease: true }), null); assert.equal(read({ ...good, tag_name: 'v1.3.0;rm' }), null);
+  const file = n => ({ name: n, size: 9, digest: 'sha256:' + 'a'.repeat(64), browser_download_url: 'https://github.com/md-Amirhamja/Heer/releases/download/v1.3.0/' + n });
+  const good = { tag_name: 'v1.3.0', html_url: 'https://github.com/md-Amirhamja/Heer/releases/tag/v1.3.0', assets: ['Heer-1.3.0-win-x64.exe', 'Heer-1.3.0-mac-arm64.dmg', 'Heer-1.3.0-linux-x86_64.AppImage'].map(file) };
+  for (const [s, e] of [['win32', '.exe'], ['darwin', '.dmg'], ['linux', '.AppImage']]) { const r = read(good, s); assert.equal(r.version, '1.3.0'); assert.ok(r.file.endsWith(e)); }
+  assert.equal(read({ ...good, html_url: 'https://example.com/x' }, 'linux'), null); assert.equal(read({ ...good, prerelease: true }, 'linux'), null); assert.equal(read({ ...good, tag_name: 'v1.3.0;rm' }, 'linux'), null);
+  assert.equal(read({ ...good, assets: [] }, 'linux'), null); // the files are still being built
+  assert.equal(read({ ...good, assets: good.assets.map(a => ({ ...a, digest: null })) }, 'linux'), null); assert.equal(read({ ...good, assets: good.assets.map(a => ({ ...a, browser_download_url: 'https://example.com/x' })) }, 'linux'), null);
 });

@@ -88,7 +88,7 @@ class MainActivity : Activity() {
     /** Back to a normal screen: a locked phone is locked again. */
     fun hideFromLock() { if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false) } else @Suppress("DEPRECATION") window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON); if (locked()) moveTaskToBack(true) }
 
-    override fun onResume() { super.onResume(); web.onResume(); if (::bridge.isInitialized && ready) bridge.event("resume", locked()) }
+    override fun onResume() { super.onResume(); web.onResume(); if (::bridge.isInitialized && ready) bridge.event("resume", locked()); Updates.goOn(this) }
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) { bridge.voice.stopAll(); bridge.event("hidden", true); if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(false) } }
     override fun onDestroy() { bridge.close(); web.destroy(); super.onDestroy() }
     override fun onRequestPermissionsResult(code: Int, p: Array<out String>, r: IntArray) { super.onRequestPermissionsResult(code, p, r); bridge.permissionsAnswered(code) }

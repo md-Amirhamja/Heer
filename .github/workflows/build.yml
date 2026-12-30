@@ -32,6 +32,9 @@ jobs:
           curl -fsS http://127.0.0.1:43990/who | grep heer
       - run: npx electron-builder ${{ matrix.args }} --publish never
         env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - name: Does the one-click update work?
+        shell: bash
+        run: if [ "$RUNNER_OS" = Linux ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0; xvfb-run -a node .github/update-test.cjs; else node .github/update-test.cjs; fi
       - uses: actions/upload-artifact@v4
         with: { name: "Heer for ${{ matrix.os }}", path: "dist/Heer-*.*" }
       - name: Add to the release
@@ -56,7 +59,9 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - run: gradle assembleDebug assembleDebugAndroidTest -Pabis=x86_64,arm64-v8a --console=plain
+      - run: |
+          for c in 9001 9002; do gradle assembleDebug -Pabis=x86_64 -Pcode=$c --console=plain -q; cp app/build/outputs/apk/debug/app-debug.apk /tmp/heer-$c.apk; done
+          gradle assembleDebug assembleDebugAndroidTest -Pabis=x86_64,arm64-v8a --console=plain
         working-directory: android
       - name: Use her on a virtual phone
         uses: reactivecircus/android-emulator-runner@v2

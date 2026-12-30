@@ -180,7 +180,7 @@ if(p){S={...S,...await api('prayer',{prayer:p})};render()}if(h){S={...S,...await
 {let low=true;const g=$('log');g.addEventListener('scroll',()=>low=g.scrollHeight-g.scrollTop-g.clientHeight<60);new ResizeObserver(()=>{if(low)g.scrollTop=1e9}).observe(g)}
 const add=(t,c)=>{const d=document.createElement('div');d.className='m '+c;d.textContent=t;$('log').append(d);$('log').scrollTop=1e9;return d};
 /* A new Heer (only in the app). */
-if(window.heer&&heer.newVersion){const show=v=>{if(!v||document.getElementById('nv'))return;const b=document.createElement('button');b.id='nv';b.textContent='Heer '+v+' is here. Get it';b.style.cssText='position:fixed;top:14px;right:24px;z-index:20;background:linear-gradient(90deg,#6d33c4,#8549e0);border-color:transparent';b.onclick=()=>heer.newVersion(true);document.body.append(b)};heer.newVersion(false).then(show);heer.onNewVersion(show)}
+if(window.heer&&heer.newVersion){const show=(v,now)=>{if(!v)return;let b=document.getElementById('nv');if(!b){b=document.createElement('button');b.id='nv';b.style.cssText='position:fixed;top:14px;right:24px;z-index:20;background:linear-gradient(90deg,#6d33c4,#8549e0);border-color:transparent';b.onclick=()=>heer.newVersion(true);document.body.append(b)}b.disabled=!!now;b.textContent=now||'Update to Heer '+v};heer.newVersion(false).then(v=>show(v));heer.onNewVersion(show)}
 /* The cat on the desktop (only in the app, not in a browser). */
 const petSay=s=>{if(window.heer&&heer.pet)heer.pet(s).catch(()=>{})},petUi=on=>{$('pe').hidden=!(window.heer&&heer.pet);$('pe').textContent='Cat: '+(on?'on':'off');$('pe').className=on?'on':''};
 const petSet=async on=>{if(window.heer&&heer.pet)petUi(await heer.pet(typeof on=='string'?on:on?'on':'off'))};

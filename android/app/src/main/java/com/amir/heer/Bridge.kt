@@ -59,7 +59,7 @@ class Bridge(val act: MainActivity, private val web: WebView) {
         "pet.say" -> { PetService.say(a.getString("s")); true }
         "update.state" -> Updates.state(act)
         "update.check" -> Updates.check(act, false)
-        "update.auto" -> { store.pref("noUpdates", if (a.getBoolean("on")) "" else "1"); Updates.plan(act); true }
+        "update.auto" -> { store.pref("noUpdates", if (a.getBoolean("on")) "" else "1"); Updates.plan(act); Updates.look(act.applicationContext); true }
         "update.get" -> Updates.install(act)
         "unlock.done" -> { act.runOnUiThread { act.hideFromLock() }; true }
         "reminders" -> { Alarms.plan(act); true }

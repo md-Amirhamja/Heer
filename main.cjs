@@ -28,11 +28,11 @@ async function start() {
   for (let i = 0; i < 80 && (await get(`http://127.0.0.1:${PORT}/who`))?.app !== 'heer'; i++) await wait(250);
   const icon = nativeImage.createFromPath(path.join(__dirname, 'public', 'tray.png'));
   tray = new Tray(icon); tray.setToolTip('Heer');
-  const menu = () => Menu.buildFromTemplate([...(update.found() ? [{ label: `Get Heer ${update.found().version}`, click: update.get }] : []), { label: 'Open Heer', click: openWin }, { label: 'Desktop cat', type: 'checkbox', checked: pet.isOn(), click: i => pet.set(i.checked) }, { label: 'Start at login', type: 'checkbox', checked: login(), click: i => login(i.checked) }, { label: 'Tell me about new versions', type: 'checkbox', checked: update.auto(), click: i => update.auto(i.checked) }, { type: 'separator' }, { label: 'Quit Heer', click: () => app.quit() }]);
+  const menu = () => Menu.buildFromTemplate([...(update.found() ? [{ label: `Update to Heer ${update.found().version}`, click: update.get }] : []), { label: 'Open Heer', click: openWin }, { label: 'Desktop cat', type: 'checkbox', checked: pet.isOn(), click: i => pet.set(i.checked) }, { label: 'Start at login', type: 'checkbox', checked: login(), click: i => login(i.checked) }, { label: 'Tell me about new versions', type: 'checkbox', checked: update.auto(), click: i => update.auto(i.checked) }, { type: 'separator' }, { label: 'Quit Heer', click: () => app.quit() }]);
   tray.on('click', openWin); tray.setContextMenu(menu());
   const old = path.join(os.homedir(), 'Library/LaunchAgents/local.lifeos.plist'); if (mac && fs.existsSync(old)) { fs.rmSync(old, { force: true }); login(true); tray.setContextMenu(menu()); }
   pet.start(openWin, on => { tray.setContextMenu(menu()); if (win) win.webContents.send('pet-on', on); }); tray.setContextMenu(menu());
-  update.start(() => { tray.setContextMenu(menu()); if (win) win.webContents.send('new-version', update.found().version); }); tray.setContextMenu(menu());
+  update.start((f, now) => { if (now === undefined) tray.setContextMenu(menu()); if (win) win.webContents.send('new-version', f.version, now || ''); }); tray.setContextMenu(menu());
   openWin();
 }
 function login(on) {

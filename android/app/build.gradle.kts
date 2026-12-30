@@ -12,8 +12,9 @@ android {
         applicationId = "com.amir.heer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.2.0"
+        versionCode = 13
+        (findProperty("code") as String?)?.let { versionCode = it.toInt() } // only for testing updates
+        versionName = "1.2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += (findProperty("abis") as String? ?: "arm64-v8a").split(",") }
     }
