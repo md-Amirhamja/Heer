@@ -14,7 +14,7 @@ Go to **Releases** on this page and take the file for your device.
 | Windows 10 or 11 (64-bit) | `Heer-…-win-x64.exe` | If Windows shows a blue warning: **More info**, then **Run anyway** |
 | Mac with an Apple chip (M1 or newer) | `Heer-…-mac-arm64.dmg` | Open it once, then System Settings > Privacy & Security > **Open Anyway** |
 | Linux (64-bit) | `Heer-…-linux-x86_64.AppImage` | Right-click > Properties > allow it to run as a program |
-| **Android phone** (Android 8 or newer, 64-bit) | [**Heer-1.2.2-android.apk**](https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.2.2-android.apk) | Open the file and allow *Install unknown apps* for your browser. If Play Protect asks: **More details**, then **Install anyway** |
+| **Android phone** (Android 8 or newer, 2 GB memory or more) | [**Heer-1.3.0-android.apk**](https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.3.0-android.apk) | Open the file and allow *Install unknown apps* for your browser. If Play Protect asks: **More details**, then **Install anyway** |
 
 The warnings appear because the app is not signed with a paid developer certificate, and is not in the Play Store. There is no iPhone app.
 
@@ -37,6 +37,9 @@ The Android app is Heer herself, not a remote control: it works without your com
 - **Her cat** can sit on top of your apps: say *"show the cat"*. Tap her to open Heer, drag her to move her, hold her to send her home
 
 **If Android says "App was denied access"** when you turn on *Display over other apps*: press Close, open **App info** of Heer (hold her icon), press the **three dots** at the top right, choose **Allow restricted settings**, and turn the switch on again. Android does this with every app that does not come from the Play Store. Only do it for apps you trust.
+
+### Small and older phones
+The same app runs on phones with 2 GB of memory and on 32-bit phones. There Heer turns on **Light mode** by herself: fewer moving things and less memory. Orders, sums, small talk and questions like *"who was..."* or *"... কী?"* (from Wikipedia) work without any brain. For real conversation on such a phone use an online brain with your own key, for example Google Gemini, because the offline brain needs 6 GB. Your messages then go to that company.
 
 What an app may not do on Android: switch Wi-Fi or Bluetooth, press send in another app, or read other apps. She opens the right page and you press the last button.
 
@@ -87,6 +90,7 @@ On your computer or phone. There is no Heer server, and each person who installs
 |---|---|
 | Hearing you, offline brain, offline English voices | Nothing |
 | Online voices (always used for Bangla on Windows and Linux) | The words she speaks go to Microsoft |
+| Simple questions on a phone without a brain | The question goes to Wikipedia |
 | Hearing you on the phone without private hearing | Your voice goes to the speech service of your phone, often Google |
 | Web tools | Search words, and requests to the sites she reads |
 | Online brain | Your messages, what she remembers, and files she reads for you go to that company |
