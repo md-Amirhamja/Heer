@@ -41,7 +41,7 @@ class HeerTest {
         fun js(q: String): String { var r = ""; val l = CountDownLatch(1); a.runOnUiThread { a.web.evaluateJavascript(q) { r = it; l.countDown() } }; l.await(20, TimeUnit.SECONDS); return r }
         val end = SystemClock.elapsedRealtime() + 90000; while (js("window.HeerReady===true") != "true" && SystemClock.elapsedRealtime() < end) Thread.sleep(500)
         assertEquals("true", js("window.HeerReady===true")); assertEquals("true", js("!document.getElementById('ob').hidden"))
-        js("(async()=>{const H=await import('./core.js');await H.setPref('ready',1);await H.setPref('religion','islam');location.reload()})()"); Thread.sleep(6000)
+        js("(async()=>{const H=await import('https://appassets.androidplatform.net/core.js');await H.setPref('ready',1);await H.setPref('religion','islam');location.reload()})()"); Thread.sleep(6000)
         assertEquals("true", js("document.getElementById('ob').hidden&&document.querySelectorAll('#dial button').length===7"))
         js("document.getElementById('q').value='what time is it';document.getElementById('f').requestSubmit()"); Thread.sleep(2500); assertTrue(js("document.querySelector('.m.a')?.textContent").contains("It is "))
         js("document.getElementById('q').value='volume 40';document.getElementById('f').requestSubmit()"); Thread.sleep(2500); assertTrue(js("[...document.querySelectorAll('.m.a')].at(-1).textContent"), js("[...document.querySelectorAll('.m.a')].at(-1).textContent").contains("Volume is at"))

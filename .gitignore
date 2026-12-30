@@ -41,3 +41,4 @@ tts-models/
 
 /Heer downloads/
 __pycache__/
+!android/app/src/main/assets/name/*.onnx
