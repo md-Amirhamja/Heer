@@ -1055,7 +1055,7 @@ ${[about(), ...mem.map((m) => "- " + m.fact)].filter(Boolean).join("\n") || "- n
           const r = await doIt(c.tool, c.args);
           if (me.off) return finish();
           if (r.denied) {
-            out(bn ? "\u09A0\u09BF\u0995 \u0986\u099B\u09C7, \u0995\u09B0\u09B2\u09BE\u09AE \u09A8\u09BE\u0964" : "Okay, I didn't do it.");
+            out(/stay offline/.test(r.text) ? bn ? "\u09A0\u09BF\u0995 \u0986\u099B\u09C7, \u0985\u09AB\u09B2\u09BE\u0987\u09A8\u09C7\u0987 \u09A5\u09BE\u0995\u09B2\u09BE\u09AE\u0964" : "Okay, I stay offline." : bn ? "\u09A0\u09BF\u0995 \u0986\u099B\u09C7, \u0995\u09B0\u09B2\u09BE\u09AE \u09A8\u09BE\u0964" : "Okay, I didn't do it.");
             return finish();
           }
           if (!r.ok) {
@@ -1097,7 +1097,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
           out(bn ? "\u098F\u099F\u09BE \u09AC\u09CB\u099D\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF \u09AC\u09CD\u09B0\u09C7\u0987\u09A8 \u09B2\u09BE\u0997\u09C7, \u0986\u09B0 \u098F\u0987 \u09AB\u09CB\u09A8\u09C7\u09B0 \u09AE\u09C7\u09AE\u09CB\u09B0\u09BF \u09A4\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF \u0995\u09AE\u0964 \u0995\u09B2, \u09AE\u09C7\u09B8\u09C7\u099C, \u0997\u09BE\u09A8, \u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE, \u09B9\u09BF\u09B8\u09BE\u09AC, \u09B0\u09BF\u09AE\u09BE\u0987\u09A8\u09CD\u09A1\u09BE\u09B0 \u098F\u09B8\u09AC \u0986\u09AE\u09BF \u0987\u09A8\u09CD\u099F\u09BE\u09B0\u09A8\u09C7\u099F \u099B\u09BE\u09A1\u09BC\u09BE\u0987 \u09AA\u09BE\u09B0\u09BF\u0964" : "I need a brain to understand that, and this phone has too little memory for it. Calls, messages, music, alarms, sums and reminders I can do without internet.");
           return finish();
         }
-        out(bn ? "\u098F\u099F\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF \u0986\u09AE\u09BE\u09B0 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8 \u09B2\u09BE\u0997\u09AC\u09C7\u0964 Settings \u09A5\u09C7\u0995\u09C7 \u098F\u0995\u09AC\u09BE\u09B0 \u09A8\u09BE\u09AE\u09BF\u09AF\u09BC\u09C7 \u09A8\u09BE\u0993 (\u09E8.\u09EB \u099C\u09BF\u09AC\u09BF), \u09A4\u09A4\u0995\u09CD\u09B7\u09A3 \u0985\u09CD\u09AF\u09BE\u09AA \u0996\u09CB\u09B2\u09BE, \u0995\u09B2, \u09AE\u09C7\u09B8\u09C7\u099C, \u0997\u09BE\u09A8, \u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE, \u099F\u09B0\u09CD\u099A \u098F\u09B8\u09AC \u0986\u09AE\u09BF \u09AA\u09BE\u09B0\u09BF\u0964" : "I need my brain for that. Get it once in Settings (2.5 GB). Until then I can open apps, call, write messages, play music, set alarms and reminders, and more.");
+        out(bn ? "\u098F\u099F\u09BE\u09B0 \u099C\u09A8\u09CD\u09AF \u0986\u09AE\u09BE\u09B0 \u09AC\u09CD\u09B0\u09C7\u0987\u09A8 \u09B2\u09BE\u0997\u09AC\u09C7\u0964 Settings \u09A5\u09C7\u0995\u09C7 \u098F\u0995\u09AC\u09BE\u09B0 \u09A8\u09BE\u09AE\u09BF\u09AF\u09BC\u09C7 \u09A8\u09BE\u0993 (\u09E8.\u09EB \u099C\u09BF\u09AC\u09BF)\u0964 \u09A4\u09A4\u0995\u09CD\u09B7\u09A3 \u0985\u09CD\u09AF\u09BE\u09AA \u0996\u09CB\u09B2\u09BE, \u0995\u09B2, \u09AE\u09C7\u09B8\u09C7\u099C, \u0997\u09BE\u09A8, \u0985\u09CD\u09AF\u09BE\u09B2\u09BE\u09B0\u09CD\u09AE, \u099F\u09B0\u09CD\u099A \u098F\u09B8\u09AC \u0986\u09AE\u09BF \u09AA\u09BE\u09B0\u09BF\u0964" : "I need my brain for that. Get it once in Settings (2.5 GB). Until then I can open apps, call, write messages, play music, set alarms and reminders, and more.");
         return finish();
       }
       const cloud2 = mode() !== "phone", { sys, tools, key: key2 } = await mind(), all = (await messages()).filter((m) => m.content), hist = past(all.slice(0, -1), cloud2 ? 30 : tiny() ? 4 : 12);
@@ -1156,7 +1156,7 @@ ${bn ? "\u0989\u09CE\u09B8" : "Source"}: Wikipedia, ${r.title}`);
           seen.set(k, n);
           const x = n > 1 ? { ok: false, text: "You already did exactly this. Finish with your answer." } : await doIt(real(c).name, real(c).args);
           if (me.off) return finish();
-          if (x.denied) {
+          if (x.denied && !/stay offline/.test(x.text)) {
             out(bn ? "\u09A0\u09BF\u0995 \u0986\u099B\u09C7, \u0995\u09B0\u09B2\u09BE\u09AE \u09A8\u09BE\u0964" : "Okay, I didn't do it.");
             return finish();
           }
