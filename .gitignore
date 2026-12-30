@@ -48,3 +48,4 @@ __pycache__/
 *.keystore
 signing.properties
 *.apk
+!/phone/*.apk
