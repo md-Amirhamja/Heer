@@ -34,9 +34,16 @@ The Android app is Heer herself, not a remote control: it works without your com
 - **Without any download** she already does all of that. For real conversation she needs a brain, once: **Settings > Her brain > Get** (2.5 GB, use Wi-Fi). It runs on the phone without internet and needs a phone with 6 GB of memory or more. On a smaller phone, connect Gemini, Claude or OpenAI with your own key
 - **Private hearing** (46 MB English, 138 MB Bangla) turns your voice into text on the phone. Without it, the speech service of your phone does that, often Google
 
+- **Her cat** can sit on top of your apps: say *"show the cat"*. Tap her to open Heer, drag her to move her, hold her to send her home
+
+**If Android says "App was denied access"** when you turn on *Display over other apps*: press Close, open **App info** of Heer (hold her icon), press the **three dots** at the top right, choose **Allow restricted settings**, and turn the switch on again. Android does this with every app that does not come from the Play Store. Only do it for apps you trust.
+
 What an app may not do on Android: switch Wi-Fi or Bluetooth, press send in another app, or read other apps. She opens the right page and you press the last button.
 
 The phone and the computer do not share chats or memories. To use the Heer of your computer from any other device: install Tailscale on both, set `HOST=0.0.0.0` in the `.env` file in the data folder, restart Heer, and open `http://<computer-name>:43117`. The password is `HEER_TOKEN` in the same file. Never open this port to the public internet.
+
+## New versions
+Heer tells you when there is a new version: a notification on the phone, a notification and a button in the window on the computer. On the phone, **Update** downloads and checks it, and Android asks you to install it. Your chats and memories stay. Once a day she reads the version number on GitHub; nothing about you is sent. You can turn this off in **Settings** on the phone, or in the menu of the tray icon on the computer. Versions before 1.2.0 cannot do this yet, so get 1.2.0 by hand once.
 
 ## Old chats
 Every chat is kept on your computer. Open **Chats** on the left to read, search, continue or delete one. Nothing is uploaded.
