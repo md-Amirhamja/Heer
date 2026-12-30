@@ -17,11 +17,14 @@ class BrainTest {
     @Test fun thinksAndLetsGo() {
         if (InstrumentationRegistry.getArguments().getString("brain") != "yes") return
         val ins = InstrumentationRegistry.getInstrumentation(); val c = ins.targetContext; val b = Brain.get(c); val s = Store.get(c)
-        fun say(x: String) { Log.i("BrainTest", x) }; fun mb() = Debug.MemoryInfo().also { Debug.getMemoryInfo(it) }.let { it.totalPrivateDirty / 1024 }
+        fun say(x: String) { Log.i("BrainTest", x) }
+        fun mb(): Int { val m = Debug.MemoryInfo(); Debug.getMemoryInfo(m); return m.totalPrivateDirty / 1024 }
         val a = ins.startActivitySync(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
         assertTrue(b.state().toString(), b.state().getBoolean("ready")); say("before ${mb()} MB, ram ${b.ram()}")
         val q = JSONObject().put("key", "t").put("system", "You are Heer, a helpful assistant.").put("history", JSONArray()).put("tools", JSONArray())
-        val am = c.getSystemService(android.app.ActivityManager::class.java); fun left() = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.let { "${it.availMem / 1048576} MB free, low ${it.lowMemory}" }; say("start: ${left()}")
+        val am = c.getSystemService(android.app.ActivityManager::class.java)
+        fun left(): String { val m = android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(m); return "${m.availMem / 1048576} MB free, low ${m.lowMemory}" }
+        say("start: ${left()}")
         assertTrue(b.warm(q)); say("warm ${mb()} MB, graphics chip ${b.gpu}"); assertFalse(b.gpu)
         var parts = 0; val r = b.ask(JSONObject(q.toString()).put("input", JSONObject().put("role", "user").put("content", "What is the capital of Bangladesh? One word.")).put("think", false)) { parts++ }
         say("answer ${r.getString("content")} after ${s.pref("first")} ms, ${mb()} MB, ${left()}"); assertTrue(r.toString(), r.getString("content").contains("Dhaka")); assertEquals("0", s.pref("falls")); assertEquals("", s.pref("busy"))
