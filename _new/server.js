@@ -382,7 +382,7 @@ async function answer({ text, voice, bn, remote, emit, playing, signal, acts, cu
   for (let step = 0; step < 14; step++) {
     started = false; let r, heldText = '';
     const hold = use === 'local' && (wants || voice || !!writer || acts.length > 0); // see the whole step before showing any of it
-    const go = b => brain.ask({ brain: b, model: local, messages: msgs, tools: step < 13 ? tools : undefined, known: kit.names, think: hard && !acts.length && !simple ? true : voice || simple || chat ? fails === 1 : true, onStats: s => speed({ step: 'think', ...s }), signal, onText: hold ? t => { heldText += t; } : onText, onThinking: () => emit({ step: 'Thinking' }), stopAtText: !!writer && !wants && !acts.length && b === 'local' });
+    const go = b => brain.ask({ brain: b, model: local, messages: msgs, tools: step < 13 ? tools : undefined, known: kit.names, think: hard && !simple ? true : voice || simple || chat ? fails === 1 : true, onStats: s => speed({ step: 'think', ...s }), signal, onText: hold ? t => { heldText += t; } : onText, onThinking: () => emit({ step: 'Thinking' }), stopAtText: !!writer && !wants && !acts.length && b === 'local' });
     try { r = await go(use); }
     catch (e) {
       if (use !== 'cloud' || started || signal.aborted) throw e;
