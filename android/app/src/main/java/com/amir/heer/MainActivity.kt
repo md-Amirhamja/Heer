@@ -15,7 +15,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 
@@ -25,6 +27,7 @@ class MainActivity : Activity() {
     lateinit var bridge: Bridge
     private var ready = false
     private var woken = false
+    private var updating = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(state: Bundle?) {
@@ -51,17 +54,20 @@ class MainActivity : Activity() {
                     if (r.url.scheme == "https" || r.url.scheme == "http") runCatching { startActivity(Intent(Intent.ACTION_VIEW, r.url)) }
                     return true
                 }
-                override fun onPageFinished(v: WebView, url: String) { ready = true; if (woken) { woken = false; bridge.event("wake", locked()) } }
+                override fun onPageFinished(v: WebView, url: String) { ready = true; if (woken) { woken = false; bridge.event("wake", locked()) }; if (updating) { updating = false; bridge.event("update", true) } }
                 override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { recreate(); return true }
             }
             webChromeClient = object : WebChromeClient() { override fun onPermissionRequest(r: PermissionRequest) = r.deny() }
         }
         bridge = Bridge(this, web)
         web.addJavascriptInterface(bridge, "HeerPhone")
-        setContentView(web)
-        ViewCompat.setOnApplyWindowInsetsListener(web) { v, i ->
+        // A web page ignores the padding of its own view, so a frame around it keeps clear of the status bar and the keyboard.
+        val frame = FrameLayout(this).apply { setBackgroundColor(0xFF07050F.toInt()); addView(web, FrameLayout.LayoutParams(-1, -1)) }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        setContentView(frame)
+        ViewCompat.setOnApplyWindowInsetsListener(frame) { v, i ->
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
-            v.setPadding(b.left, b.top, b.right, b.bottom); (v.parent as? View)?.setBackgroundColor(0xFF07050F.toInt()); WindowInsetsCompat.CONSUMED
+            v.setPadding(b.left, b.top, b.right, b.bottom); WindowInsetsCompat.CONSUMED
         }
         take(intent)
         web.loadUrl("https://$HOST/index.html")
@@ -70,6 +76,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); take(i) }
 
     private fun take(i: Intent?) {
+        if (i?.getBooleanExtra("update", false) == true) { i.removeExtra("update"); if (ready) bridge.event("update", true) else updating = true }
         val wake = i?.getBooleanExtra("wake", false) == true || i?.action == Intent.ACTION_ASSIST || i?.action == Intent.ACTION_VOICE_COMMAND
         if (!wake) return
         // Shown above the lock screen only when she was called by name.

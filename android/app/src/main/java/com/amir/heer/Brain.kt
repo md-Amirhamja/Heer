@@ -5,6 +5,7 @@ import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
@@ -12,6 +13,7 @@ import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.OpenApiTool
@@ -24,6 +26,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.CountDownLatch
 
+@OptIn(ExperimentalApi::class)
 /** The offline brain: Gemma 4 E2B by Google (Apache 2.0), running on this phone. */
 class Brain private constructor(private val ctx: Context) {
     private val dir = File(ctx.getExternalFilesDir(null) ?: ctx.filesDir, "brain").apply { mkdirs() }
@@ -41,7 +44,7 @@ class Brain private constructor(private val ctx: Context) {
     private fun whole() = file.exists() && file.length() == SIZE
 
     fun state(): JSONObject {
-        val o = JSONObject().put("fits", fits()).put("size", SIZE).put("ready", whole()).put("loaded", engine != null).put("loading", loading).put("gpu", gpu)
+        val o = JSONObject().put("fits", fits()).put("size", SIZE).put("ready", whole()).put("loaded", engine != null).put("loading", loading).put("gpu", gpu).put("first", store.pref("first")?.toLongOrNull() ?: 0)
         val id = store.pref("dl")?.toLongOrNull() ?: return o; if (whole()) return o
         dm.query(DownloadManager.Query().setFilterById(id)).use { c -> if (c.moveToFirst()) { val s = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)); o.put("done", c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))); o.put("getting", s == DownloadManager.STATUS_RUNNING || s == DownloadManager.STATUS_PENDING || s == DownloadManager.STATUS_PAUSED).put("waiting", s == DownloadManager.STATUS_PAUSED).put("failed", s == DownloadManager.STATUS_FAILED) } }
         return o
@@ -61,32 +64,45 @@ class Brain private constructor(private val ctx: Context) {
         loading = true
         try {
             val room = if (ram() >= 7.2) 8192 else 4096
-            // The graphics chip is several times faster. If this phone cannot, the processor does it. A crash last time also means: use the processor.
-            val tries = if (store.pref("gpuTry") == "1") listOf(false) else listOf(true, false); var last: Throwable? = null
-            for (g in tries) try { if (g) store.pref("gpuTry", "1"); val e = Engine(EngineConfig(modelPath = file.path, backend = if (g) Backend.GPU() else Backend.CPU(), maxNumTokens = room, cacheDir = ctx.cacheDir.path)); e.initialize(); engine = e; gpu = g; if (g) store.pref("gpuTry", ""); break } catch (e: Throwable) { last = e; if (g) store.pref("gpuTry", "") }
+            // The graphics chip is usually several times faster. After a crash with it, or if it was slow on this phone, the processor does the work.
+            val slow = (store.pref("rate.gpu")?.toFloatOrNull() ?: 99f) < 14f; val better = (store.pref("rate.cpu")?.toFloatOrNull() ?: 99f) > (store.pref("rate.gpu")?.toFloatOrNull() ?: 99f)
+            if (store.pref("gpuTry") == "1") { store.pref("gpuTry", ""); if (store.pref("fast") != "off") store.pref("fast", "off") else store.pref("gpuOff", "1") }
+            val tries = if (store.pref("gpuOff") == "1" || slow && better) listOf(false, true) else listOf(true, false); var last: Throwable? = null
+            val cache = File(ctx.noBackupFilesDir, "brain").apply { mkdirs() }.path // kept, so the graphics chip is prepared only once
+            for (g in tries) try { if (g) store.pref("gpuTry", "1"); val e = Engine(EngineConfig(modelPath = file.path, backend = if (g) Backend.GPU() else Backend.CPU(), maxNumTokens = room, cacheDir = cache)); e.initialize(); engine = e; gpu = g; break } catch (e: Throwable) { last = e; if (g) store.pref("gpuTry", "") }
             if (engine == null) throw last ?: IllegalStateException("The offline brain did not start.")
             return state()
         } finally { loading = false }
     }
 
+    /** Opens the talk {key, system, history, tools} and reads it through, so the first answer does not have to wait for that. */
+    @Synchronized fun warm(a: JSONObject): Boolean { if (!whole()) return false; load(); if (talk == null || a.getString("key") != talkKey) begin(a); store.pref("gpuTry", ""); return true }
+    private fun begin(a: JSONObject) {
+        talk?.close(); talk = null; talkKey = ""
+        fun make(fast: Boolean) = engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(a.getString("system")), initialMessages = messages(a.getJSONArray("history")), tools = tools(a.optJSONArray("tools")), samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.3), automaticToolCalling = false, prefillPrefaceOnInit = true, enableSpeculativeDecoding = if (fast) true else null))
+        val fast = gpu && store.pref("fast") != "off" // guesses several words at once on the graphics chip
+        talk = if (fast) runCatching { make(true) }.getOrElse { store.pref("fast", "off"); make(false) } else make(false); talkKey = a.getString("key")
+    }
+
     /** {key, system, history, tools, input, think}. The same key continues the talk, so she does not read everything again. */
     @Synchronized fun ask(a: JSONObject, part: (String) -> Unit): JSONObject {
+        val t0 = SystemClock.elapsedRealtime(); var t1 = 0L
         load(); val key = a.getString("key"); val full = (talk?.getTokenCount() ?: 0) > (if (ram() >= 7.2) 6000 else 2700)
         if (talk == null || key != talkKey || full) {
             if (full && key == talkKey) { talkKey = ""; return JSONObject().put("again", true) }
-            talk?.close(); talk = engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(a.getString("system")), initialMessages = messages(a.getJSONArray("history")), tools = tools(a.optJSONArray("tools")), samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.3), automaticToolCalling = false))
-            talkKey = key
+            begin(a)
         }
         val said = StringBuilder(); val calls = JSONArray(); val end = CountDownLatch(1); var bad: Throwable? = null
-        talk!!.sendMessageAsync(message(a.getJSONObject("input")), object : MessageCallback {
+        talk!!.sendMessageStream(message(a.getJSONObject("input")), object : MessageCallback {
             override fun onMessage(message: Message) {
-                val t = message.contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }; if (t.isNotEmpty()) { said.append(t); part(t) }
+                val t = message.contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }; if (t.isNotEmpty()) { if (t1 == 0L) t1 = SystemClock.elapsedRealtime(); said.append(t); part(t) }
                 for (c in message.toolCalls) calls.put(JSONObject().put("name", c.name).put("args", JSONObject(c.arguments)))
             }
             override fun onDone() = end.countDown()
             override fun onError(throwable: Throwable) { bad = throwable; end.countDown() }
         }, thinkingConfig = ThinkingConfig(a.optBoolean("think"), 600))
-        end.await(); bad?.let { talkKey = ""; throw it }
+        end.await(); store.pref("gpuTry", ""); bad?.let { talkKey = ""; throw it }
+        if (t1 > 0 && !a.optBoolean("think")) { store.pref("first", (t1 - t0).toString()); val ms = SystemClock.elapsedRealtime() - t1; if (said.length > 80 && ms > 300) store.pref(if (gpu) "rate.gpu" else "rate.cpu", (said.length * 1000f / ms).toString()) }
         return JSONObject().put("content", said.toString()).put("calls", calls)
     }
     fun stop(): Boolean { runCatching { talk?.cancelProcess() }; talkKey = ""; return true }

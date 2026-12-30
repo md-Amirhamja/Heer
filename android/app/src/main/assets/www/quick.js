@@ -40,6 +40,8 @@ export function parse(raw, { now = new Date(), playing = false } = {}) {
   let t = clean(digits(raw.normalize('NFC')).toLowerCase().replace(/[“”"]/g, ' ')); if (!t || t.length > 220) return null; const typed = clean(raw.normalize('NFC')), keep = s => { s = clean(s); const i = digits(typed).toLowerCase().indexOf(s); return i < 0 ? s : typed.substr(i, s.length); };
   for (const [r, w] of BN) t = t.replace(r, w); t = t.replace(FILL, '').replace(FILL, '').replace(TAIL, ''); let m;
   if (/^(?:don'?t|do not|never|how|why|should|if|who is|what if)\b|(?:কেন|কীভাবে|কিভাবে)(?= |$)/.test(t)) return null;
+  // the cat
+  if ((m = /^(show|open|call|bring|start|turn on|hide|close|stop|remove|turn off)(?: me| up| back)* (?:the |my |your |a |heer )*(?:cat|pet|kitty|pet cat)(?: back| please| on(?: the)? screen)*$/.exec(t)) || (m = /^(?:আমার |তোমার |একটা )?(?:বিড়াল|বিড়াল|পেট|ক্যাট)(?:টা|টি|টাকে|কে)? ?(আন|ডাক|দেখা|চালু|ওপেন|খোল|খুল|বন্ধ|সরা|লুকা|পাঠা)[^ ]*(?: ?(?:কর|দা|দে|দি|নি|ফেল)[^ ]*)*$/.exec(t))) return tool('cat', { show: !/hide|close|stop|remove|off|বন্ধ|সরা|লুকা|পাঠা/.test(m[1]) });
   // light, sound, camera
   if ((m = /^(?:turn |switch |put )?(on|off)? ?(?:the |my )?(?:torch|flash ?light|flash|light|টর্চ|ফ্ল্যাশ ?লাইট|ফ্লাশ ?লাইট|লাইট)(?:টা)?(?: ?(on|off|জ্বাল[^ ]*|জালা[^ ]*|চালু|অন|ওপেন|নিভা[^ ]*|নেভা[^ ]*|বন্ধ|অফ))?(?: ?(?:কর|দা|দে)[^ ]*)*$/.exec(t)) && (m[1] || m[2])) return tool('flashlight', { on: !/off|নিভ|নেভ|বন্ধ|অফ/.test(m[1] || m[2]) });
   if (/^(?:open (?:the )?camera|take (?:a |my )?(?:photo|picture|selfie)|camera (?:open|ওপেন|খোল|চালু)[^ ]*|(?:একটা )?(?:ছবি|সেলফি) (?:তোল|তুল)[^ ]*)(?: ?(?:কর|দা|দে)[^ ]*)*$/.test(t)) return tool('camera');
@@ -101,3 +103,28 @@ export function findApp(name, list) {
   const c = L.map(x => [far(q, x.n) / Math.max(q.length, x.n.length), x.a]).sort((a, b) => a[0] - b[0])[0]; return c && c[0] <= .26 && q.length > 3 ? c[1] : null;
 }
 export function rankPeople(name, L) { const q = plain(name); return L.map(p => { const n = plain(p.name); return { ...p, exact: n === q, s: n === q ? 0 : n.split(' ').includes(q) ? 1 : n.startsWith(q) ? 2 : 3 }; }).sort((a, b) => a.s - b.s); }
+
+/* Small talk that needs no thinking: she answers at once, also without the brain. */
+const one = l => l[Math.floor(Math.random() * l.length)];
+const JOKES = ['Why did the phone wear glasses? It lost its contacts.', 'I told my computer I needed a break. It said: no problem, I will go to sleep.', 'Why was the maths book sad? It had too many problems.', 'What do you call a sleeping bull? A bulldozer.', 'Why did the student eat his homework? The teacher said it was a piece of cake.'];
+const JOKES_BN = ['শিক্ষক: বলো তো, সবচেয়ে অলস প্রাণী কোনটা? ছাত্র: স্যার, ঘুমাচ্ছি, পরে বলি।', 'ডাক্তার: ঘুমের আগে মোবাইল দেখবেন না। রোগী: তাহলে কি মোবাইল দেখার আগে ঘুমাব?', 'মা: পড়তে বসেছিস? ছেলে: হ্যাঁ মা, বসেছি। পড়া শুরু হয়নি এখনো।', 'বন্ধু ১: তোর ফোনে চার্জ কত? বন্ধু ২: আমার চেয়ে বেশি।'];
+const TALKS = [
+  [/^(?:hi|hello|hey|hay|heya|yo|hi there|hello there|salam|assalamu ?alaikum|as-?salamu ?alaikum)$/, n => /salam/.test(n.t) ? 'Wa alaikum assalam' + n.n + '. What can I do for you?' : one(['Hey' + n.n + '! What shall we do?', 'Hi' + n.n + '. I am listening.', 'Hello' + n.n + '!'])],
+  [/^(?:how are you|how are you doing|how r u|how are u|what'?s up|whats up|sup|how is it going|how's it going)(?: today| now)?$/, () => one(["I'm good, thanks. How about you?", 'All good here. How is your day going?', "I'm fine. What are you up to?"])],
+  [/^(?:thanks|thank you|thank u|thx|thanks a lot|thank you so much|thank you very much)$/, () => one(['Any time.', "You're welcome!", 'Happy to help.'])],
+  [/^(?:good morning)$/, n => 'Good morning' + n.n + '!'], [/^(?:good night|gn)$/, n => 'Good night' + n.n + '. Sleep well.'],
+  [/^(?:who are you|what is your name|what'?s your name|who r u)$/, () => "I'm Heer, your own assistant. I live in this phone."], [/^(?:who (?:made|created|built) you|who is your (?:creator|boss|maker))$/, () => 'Amir made me.'],
+  [/^(?:i love you|love you)$/, () => one(['That is sweet. I like working with you too.', 'Aww, thank you!'])], [/^(?:ok|okay|nice|great|good|cool|wow|very good|good job|well done)$/, () => one(['Good.', 'Nice. What next?', 'Glad to hear it.'])],
+  [/^(?:tell me (?:a|another|one more) joke|a joke|another joke|joke|make me laugh)$/, () => one(JOKES)],
+  [/^(?:can you hear me|are you there|heer|hey heer|hi heer|hello heer)$/, n => 'Yes boss?'],
+  [/^(?:why (?:are|r) (?:you )*(?:so |too |very )*slow|you are (?:so |too |very )*slow|be faster)$/, () => 'My brain runs inside your phone, not on a big computer, so long answers take a moment. Orders like "call", "play" or "set an alarm" I do at once.'],
+  [/^(?:what can you do|help|what can i (?:ask|say))$/, () => 'I can open apps, call people, write messages, play music, set alarms, timers and reminders, turn on the torch, change the volume, show the way, tell the weather and search the web. Just say it in your own words.'],
+  [/^(?:হাই|হ্যালো|হেই|হে|এই|ওই|সালাম|আসসালামু আলাইকুম|আসসালামুয়ালাইকুম|আসসালামু ওয়ালাইকুম)$/, n => /সালাম/.test(n.t) ? 'ওয়ালাইকুম আসসালাম' + n.n + '। কী করব বলো।' : one(['হ্যাঁ' + n.n + ', বলো।', 'হাই' + n.n + '! কী খবর?'])],
+  [/^(?:কেমন আছ(?:ো|িস|েন)?|তুমি কেমন আছো?|কেমন আছো তুমি|কী খবর|কি খবর|কী অবস্থা|কি অবস্থা|কেমন চলছে)$/, () => one(['ভালো আছি। তুমি কেমন আছো?', 'এই তো, ভালোই। তোমার দিন কেমন যাচ্ছে?'])],
+  [/^(?:ধন্যবাদ|থ্যাংক ইউ|থ্যাংকস|অনেক ধন্যবাদ)$/, () => one(['আরে, এ তো আমার কাজ।', 'যখন লাগবে ডেকো।'])], [/^(?:শুভ সকাল|গুড মর্নিং)$/, n => 'শুভ সকাল' + n.n + '!'], [/^(?:শুভ রাত্রি|গুড নাইট)$/, n => 'শুভ রাত্রি' + n.n + '। ভালো করে ঘুমাও।'],
+  [/^(?:তুমি কে|তোমার নাম কী|তোমার নাম কি|নাম কী তোমার)$/, () => 'আমি হীর, তোমার নিজের সহকারী। এই ফোনেই থাকি।'], [/^(?:তোমাকে কে (?:বানিয়েছে|বানিয়েছে|তৈরি করেছে|বানাইছে))$/, () => 'আমির আমাকে বানিয়েছে।'],
+  [/^(?:ঠিক আছে|আচ্ছা|ওকে|ভালো|খুব ভালো|সুন্দর|দারুণ|বাহ)$/, () => one(['আচ্ছা। আর কিছু?', 'বেশ।'])], [/^(?:(?:একটা |আরেকটা )?(?:জোকস?|কৌতুক)(?: বলো| শোনাও)?)$/, () => one(JOKES_BN)],
+  [/^(?:হীর|হির|শুনছো|শুনতে পাচ্ছো|আছো)$/, () => 'জি বস?'], [/^(?:তুমি )?(?:এত |এতো )?(?:স্লো|ধীর)(?: কেন)?$/, () => 'আমার ব্রেইন তোমার ফোনের ভেতরেই চলে, তাই লম্বা উত্তরে একটু সময় লাগে। কল, গান, অ্যালার্ম এসব সাথে সাথে করি।'],
+  [/^(?:তুমি )?(?:কী কী|কি কি|কী|কি) (?:করতে পারো?|পারো)$/, () => 'অ্যাপ খোলা, কল, মেসেজ লেখা, গান, অ্যালার্ম, টাইমার, মনে করিয়ে দেওয়া, টর্চ, ভলিউম, রাস্তা দেখানো, আবহাওয়া আর ইন্টারনেটে খোঁজা। নিজের মতো করে বললেই হবে।'],
+];
+export function chat(raw, name = '') { const t = clean(raw.normalize('NFC').toLowerCase().replace(/[“”"!?,।]/g, ' ').replace(/’/g, "'")).replace(/^(?:hey |hay |hi )?heer (?=\S)/, '').replace(/^(?:হেই |হে )?হীর (?=\S)/, '').replace(/(?<=\S) (?:heer|হীর)$/, ''); if (t.length > 60) return null; for (const [r, f] of TALKS) if (r.test(t)) return f({ t, n: name ? ' ' + name : '' }); return null; }

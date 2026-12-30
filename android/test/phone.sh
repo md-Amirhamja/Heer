@@ -6,6 +6,8 @@ adb pull /sdcard/Android/data/$P/files/ shots/ >/dev/null 2>&1
 # "Hey Heer" service: does it start, listen and stay?
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell am start -n $P/.MainActivity >/dev/null; sleep 20; adb exec-out screencap -p > shots/start.png
 adb shell "run-as $P sh -c 'ls databases'" ; 
+# On the home screen the cat must stay.
+adb shell input keyevent HOME; sleep 5; adb exec-out screencap -p > shots/home.png
 # Called by name: she comes to the front by herself and says "Yes boss?"
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent HOME; sleep 2; adb shell am start -n $P/.MainActivity --ez wake true >/dev/null; sleep 6; adb exec-out screencap -p > shots/called.png
 adb logcat -d > shots/log.txt; grep -E "HeerTest|FATAL EXCEPTION" -A12 shots/log.txt | head -80

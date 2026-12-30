@@ -46,7 +46,23 @@ class HeerTest {
         until("window.HeerReady&&document.getElementById('ob').hidden&&document.querySelectorAll('#dial button').length===7")
         js("document.getElementById('q').value='what time is it';document.getElementById('f').requestSubmit()"); until("document.querySelector('.m.a')?.textContent.includes('It is ')"); assertTrue(js("document.querySelector('.m.a')?.textContent").contains("It is "))
         js("document.getElementById('q').value='volume 40';document.getElementById('f').requestSubmit()"); until("document.querySelectorAll('.m.a').length>1&&[...document.querySelectorAll('.m.a')].at(-1).textContent.includes('40')"); assertTrue(js("[...document.querySelectorAll('.m.a')].at(-1).textContent"), js("[...document.querySelectorAll('.m.a')].at(-1).textContent").contains("Volume is at"))
-        val p = ins.uiAutomation; fun shot(n: String) { ins.waitForIdleSync(); Thread.sleep(800); p.takeScreenshot()?.let { b -> java.io.File(c.getExternalFilesDir(null), "$n.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } } }
-        shot("chat"); for ((i, n) in listOf(1 to "prayer", 6 to "settings")) { js("document.querySelectorAll('#dial button')[$i].click()"); Thread.sleep(1500); shot(n) }
+        val p = ins.uiAutomation; fun shell(q: String) { p.executeShellCommand(q).use { java.io.FileInputStream(it.fileDescriptor).readBytes() } }; fun shot(n: String) { ins.waitForIdleSync(); Thread.sleep(800); p.takeScreenshot()?.let { b -> java.io.File(c.getExternalFilesDir(null), "$n.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } } }
+        // Clear of the status bar, and the chat box above the keyboard.
+        val xy = IntArray(2); ins.runOnMainSync { a.web.getLocationOnScreen(xy) }; assertTrue("under the status bar: ${xy[1]}", xy[1] >= 40)
+        val high = js("innerHeight").toFloat(); shell("settings put secure show_ime_with_hard_keyboard 1")
+        val box = js("(()=>{const b=document.getElementById('q').getBoundingClientRect();return (b.left+b.width/2)+'x'+(b.top+b.height/2)})()").trim('"').split("x").map { it.toFloat() * a.resources.displayMetrics.density }
+        shell("input tap ${(xy[0] + box[0]).toInt()} ${(xy[1] + box[1]).toInt()}"); until("innerHeight<$high-150&&document.body.classList.contains('kb')"); Thread.sleep(600)
+        assertEquals("true", js("document.getElementById('f').getBoundingClientRect().bottom<=innerHeight&&document.querySelector('header').getBoundingClientRect().top>=0")); shot("keyboard")
+        shell("input keyevent 4"); until("innerHeight>=$high-5"); Thread.sleep(500)
+        // A new version
+        val new = """{"version":"9.9.9","code":999,"url":"https://github.com/md-Amirhamja/Heer/x.apk","sha256":"${"a".repeat(64)}","en":"A test.","bn":"পরীক্ষা"}"""
+        Updates.read(new); assertTrue(runCatching { Updates.read(new.replace("github.com/md-Amirhamja", "example.com/x")) }.isFailure)
+        Store.get(c).pref("latest", new); Updates.tell(c); Thread.sleep(800); assertTrue("no update notification", c.getSystemService(android.app.NotificationManager::class.java).activeNotifications.any { it.id == 6 })
+        shell("cmd statusbar expand-notifications"); Thread.sleep(1500); shot("update-notification"); shell("cmd statusbar collapse"); Thread.sleep(1000)
+        // The cat
+        shell("appops set com.amir.heer SYSTEM_ALERT_WINDOW allow"); Thread.sleep(500); js("document.getElementById('q').value='show the cat';document.getElementById('f').requestSubmit()"); until("[...document.querySelectorAll('.m.a')].at(-1).textContent.includes('your cat')")
+        var n = 0; while (!PetService.running && n++ < 40) Thread.sleep(250); assertTrue("no cat", PetService.running); Thread.sleep(4000); shot("cat")
+        shot("chat"); for ((i, n) in listOf(1 to "prayer", 6 to "settings")) { js("document.querySelectorAll('#dial button')[$i].click()"); Thread.sleep(2000); shot(n) }
+        assertTrue(js("document.getElementById('sheet').textContent").contains("9.9.9")); Store.get(c).pref("latest", ""); Store.get(c).pref("told", "")
     }
 }

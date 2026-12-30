@@ -31,3 +31,4 @@ main{flex:1;min-height:0;position:relative}#log{position:absolute;inset:0;overfl
 @media(max-height:460px){header{display:none}#sheet{top:0}#dial{height:56px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 body.wait #f,body.wait #dial,body.wait #st{opacity:0}#f,#dial,#st{transition:opacity .25s}
+body.kb #dial{display:none}body.kb #f{margin-bottom:8px}body.kb #pm{bottom:66px}

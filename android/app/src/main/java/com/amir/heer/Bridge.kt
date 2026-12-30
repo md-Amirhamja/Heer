@@ -42,6 +42,7 @@ class Bridge(val act: MainActivity, private val web: WebView) {
         "brain.get" -> brain.download()
         "brain.drop" -> brain.remove()
         "brain.load" -> brain.load()
+        "brain.warm" -> brain.warm(a)
         "brain.ask" -> brain.ask(a) { event("think", JSONObject().put("id", a.optInt("stream")).put("d", it)) }
         "brain.stop" -> brain.stop()
         "hear" -> { voice.listen(a.optString("lang", "en-US"), a.optBoolean("offline")); true }
@@ -54,6 +55,12 @@ class Bridge(val act: MainActivity, private val web: WebView) {
         "say.can" -> voice.canSpeak(a.optString("lang", "bn-BD"))
         "wake.set" -> { store.pref("wake", if (a.getBoolean("on")) "1" else ""); if (a.getBoolean("on")) WakeService.start(act) else WakeService.stop(act); WakeService.running }
         "wake.state" -> JSONObject().put("on", store.pref("wake") == "1").put("running", WakeService.running)
+        "pet" -> { if (a.has("on")) { store.pref("pet", if (a.getBoolean("on")) "1" else ""); if (a.getBoolean("on")) PetService.start(act) else PetService.stop(act) }; JSONObject().put("on", store.pref("pet") == "1").put("over", android.provider.Settings.canDrawOverlays(act)).put("running", PetService.running) }
+        "pet.say" -> { PetService.say(a.getString("s")); true }
+        "update.state" -> Updates.state(act)
+        "update.check" -> Updates.check(act, false)
+        "update.auto" -> { store.pref("noUpdates", if (a.getBoolean("on")) "" else "1"); Updates.plan(act); true }
+        "update.get" -> Updates.install(act)
         "unlock.done" -> { act.runOnUiThread { act.hideFromLock() }; true }
         "reminders" -> { Alarms.plan(act); true }
         else -> phone.run(what, a)

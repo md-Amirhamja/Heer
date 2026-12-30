@@ -76,7 +76,7 @@ class WakeService : Service() {
 /** After a restart Android does not let any app use the microphone until you open it once, so she asks. */
 class Boot : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        Alarms.plan(c); if (Store.get(c).pref("wake") != "1" || !WakeService.allowed(c)) return
+        Alarms.plan(c); Updates.plan(c); if (Store.get(c).pref("pet") == "1") runCatching { PetService.start(c) }; if (Store.get(c).pref("wake") != "1" || !WakeService.allowed(c)) return
         if (Build.VERSION.SDK_INT < 30) { runCatching { WakeService.start(c) }; return }
         WakeService.channel(c, "wake", "Listening for her name", NotificationManager.IMPORTANCE_LOW)
         c.getSystemService(NotificationManager::class.java).notify(3, Notification.Builder(c, "wake").setSmallIcon(R.drawable.ic_note).setContentTitle("Tap once so Heer can hear her name again").setContentText("Android needs this after every restart.").setAutoCancel(true).setContentIntent(WakeService.open(c, false)).build())

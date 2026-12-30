@@ -41,6 +41,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
   phone:
     runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { api: [30, 35] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,7 +60,7 @@ jobs:
       - name: Use her on a virtual phone
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_7
@@ -68,6 +69,6 @@ jobs:
           script: bash android/test/phone.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: Pictures from the virtual phone, path: android/shots, if-no-files-found: ignore }
+        with: { name: "Pictures from the virtual phone ${{ matrix.api }}", path: android/shots, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
-        with: { name: Heer for Android (test build), path: android/app/build/outputs/apk/debug/app-debug.apk }
+        with: { name: "Heer for Android (test build ${{ matrix.api }})", path: android/app/build/outputs/apk/debug/app-debug.apk }
