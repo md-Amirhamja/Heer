@@ -81,12 +81,13 @@ class PetService : Service() {
         val v = box ?: return; val f = film(now); if (f.isEmpty()) return; val x = f[frame % f.size]
         pic = BitmapFactory.decodeByteArray(x, 0, x.size, BitmapFactory.Options().apply { inMutable = true }); v.setImageBitmap(pic)
         if (now == "hop" && frame < 9) put(at.x + way * size / 60, at.y)
-        frame++; var wait = when (now) { "hop" -> 42L; "jump" -> 50L; "sleep" -> 150L; else -> 100L }
+        frame++; val lite = Brain.get(this@PetService).lite(); var wait = when (now) { "hop" -> 42L; "jump" -> 50L; "sleep" -> 150L; else -> 100L }
+        if (lite && now != "hop") { frame++; wait *= 2 } // a small phone draws half as often
         if (frame >= f.size) { frame = 0; when (now) {
             "hop" -> { hops--; if (at.x <= 0) way = 1 else if (at.x >= resources.displayMetrics.widthPixels - size) way = -1; if (works) now = "sleep" else if (hops <= 0) now = "idle" }
             "jump" -> now = if (works) "sleep" else "idle"
             "sleep" -> if (!works) now = "jump"
-            else -> { val r = Random.nextInt(100); if (r < 8 && !held) { now = "hop"; hops = 2 + Random.nextInt(4); way = if (Random.nextBoolean()) 1 else -1 } else { now = if (r < 30) "ear" else "idle"; wait = 1500L + Random.nextInt(4000) } } // mostly she just sits
+            else -> { val r = Random.nextInt(100); if (r < 8 && !held) { now = "hop"; hops = 2 + Random.nextInt(4); way = if (Random.nextBoolean()) 1 else -1 } else { now = if (r < 30) "ear" else "idle"; wait = (1500L + Random.nextInt(4000)) * (if (lite) 4 else 1) } } // mostly she just sits
         } }
         ui.postDelayed(this, wait)
     } }

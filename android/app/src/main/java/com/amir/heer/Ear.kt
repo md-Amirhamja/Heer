@@ -37,10 +37,12 @@ class Ear private constructor(private val ctx: Context) {
     fun remove(k: String): JSONObject { stop(); if (recLang == k) { rec?.release(); rec = null; recLang = "" }; for (n in listOf("tokens.txt", "model.int8.onnx")) f(k, n).delete(); return state(k) }
 
     @Synchronized private fun engine(k: String): OfflineRecognizer { if (recLang == k) rec?.let { return it }; rec?.release(); rec = null
-        val c = OfflineRecognizerConfig(modelConfig = OfflineModelConfig(nemo = OfflineNemoEncDecCtcModelConfig(model = f(k, "model.int8.onnx").path), tokens = f(k, "tokens.txt").path, numThreads = 4, modelType = "nemo_ctc"))
+        val c = OfflineRecognizerConfig(modelConfig = OfflineModelConfig(nemo = OfflineNemoEncDecCtcModelConfig(model = f(k, "model.int8.onnx").path), tokens = f(k, "tokens.txt").path, numThreads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4), modelType = "nemo_ctc"))
         return OfflineRecognizer(null, c).also { rec = it; recLang = k } }
+    /** Gives the memory back. */
+    @Synchronized fun free() { rec?.release(); rec = null; recLang = "" }
     /** For the test: a sound becomes text. */
-    fun read(k: String, x: FloatArray): String { val e = engine(k); val s = e.createStream(); try { s.acceptWaveform(x, RATE); e.decode(s); return e.getResult(s).text.trim() } finally { s.release() } }
+    @Synchronized fun read(k: String, x: FloatArray): String { val e = engine(k); val s = e.createStream(); try { s.acceptWaveform(x, RATE); e.decode(s); return e.getResult(s).text.trim() } finally { s.release() } }
 
     @SuppressLint("MissingPermission")
     fun listen(k: String, level: (Float) -> Unit, ready: () -> Unit, end: (String, String?) -> Unit) {

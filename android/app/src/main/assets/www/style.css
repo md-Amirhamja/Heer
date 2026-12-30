@@ -32,3 +32,4 @@ main{flex:1;min-height:0;position:relative}#log{position:absolute;inset:0;overfl
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 body.wait #f,body.wait #dial,body.wait #st{opacity:0}#f,#dial,#st{transition:opacity .25s}
 body.kb #dial{display:none}body.kb #f{margin-bottom:8px}body.kb #pm{bottom:66px}
+body.lite #lt b{filter:none;opacity:.45}body.lite.busy #lt b,body.lite #f:focus-within #lt i,body.lite .card,body.lite #sheet{animation:none}body.lite #lt,body.lite #f,body.lite #dial{transition:none}

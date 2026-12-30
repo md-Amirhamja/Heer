@@ -40,6 +40,8 @@ export function parse(raw, { now = new Date(), playing = false } = {}) {
   let t = clean(digits(raw.normalize('NFC')).toLowerCase().replace(/[“”"]/g, ' ')); if (!t || t.length > 220) return null; const typed = clean(raw.normalize('NFC')), keep = s => { s = clean(s); const i = digits(typed).toLowerCase().indexOf(s); return i < 0 ? s : typed.substr(i, s.length); };
   for (const [r, w] of BN) t = t.replace(r, w); t = t.replace(FILL, '').replace(FILL, '').replace(TAIL, ''); let m;
   if (/^(?:don'?t|do not|never|how|why|should|if|who is|what if)\b|(?:কেন|কীভাবে|কিভাবে)(?= |$)/.test(t)) return null;
+  // a sum
+  { const s = t.replace(/^(?:what(?:'s| is)|how much is|calculate|solve|হিসাব কর[^ ]*) /, '').replace(/ ?(?:কত|কত হয়|কত হয়|=|equals|হিসাব কর[^ ]*)$/, '').replace(/ ?(?:plus|যোগ) ?/g, '+').replace(/ ?(?:minus|বিয়োগ|বিয়োগ) ?/g, '-').replace(/ ?(?:times|multiplied by|গুণ|গুন|[x×]) ?(?=[\d(])/g, '*').replace(/ ?(?:divided by|over|ভাগ|÷) ?/g, '/'); if (s.length < 80 && /^[\d\s+\-*/().,%^]+(?:% of [\d.,]+)?$/.test(s) && /\d\s*(?:[-+*/^]|% of)\s*[\d(]/.test(s) && !/^\d{1,4}[-/]\d{1,2}[-/]\d{1,4}$|^[+\d][\d-]{6,}$/.test(s)) return tool('calculate', { expression: s.trim() }); }
   // the cat
   if ((m = /^(show|open|call|bring|start|turn on|hide|close|stop|remove|turn off)(?: me| up| back)* (?:the |my |your |a |heer )*(?:cat|pet|kitty|pet cat)(?: back| please| on(?: the)? screen)*$/.exec(t)) || (m = /^(?:আমার |তোমার |একটা )?(?:বিড়াল|বিড়াল|পেট|ক্যাট)(?:টা|টি|টাকে|কে)? ?(আন|ডাক|দেখা|চালু|ওপেন|খোল|খুল|বন্ধ|সরা|লুকা|পাঠা)[^ ]*(?: ?(?:কর|দা|দে|দি|নি|ফেল)[^ ]*)*$/.exec(t))) return tool('cat', { show: !/hide|close|stop|remove|off|বন্ধ|সরা|লুকা|পাঠা/.test(m[1]) });
   // light, sound, camera

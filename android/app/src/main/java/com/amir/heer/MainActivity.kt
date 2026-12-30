@@ -91,7 +91,7 @@ class MainActivity : Activity() {
     override fun onResume() { super.onResume(); web.onResume(); if (::bridge.isInitialized && ready) bridge.event("resume", locked()); Updates.goOn(this) }
     override fun onStart() { super.onStart(); if (::bridge.isInitialized) bridge.brain.back() }
     override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (::bridge.isInitialized && (level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND)) bridge.brain.short() }
-    override fun onStop() { super.onStop(); if (::bridge.isInitialized) bridge.brain.away(); if (!isChangingConfigurations) { bridge.voice.stopAll(); bridge.event("hidden", true); if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(false) } }
+    override fun onStop() { super.onStop(); if (::bridge.isInitialized) bridge.brain.away(); web.onPause(); if (!isChangingConfigurations) { bridge.voice.stopAll(); bridge.event("hidden", true); if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(false) } }
     override fun onDestroy() { bridge.close(); web.destroy(); super.onDestroy() }
     override fun onRequestPermissionsResult(code: Int, p: Array<out String>, r: IntArray) { super.onRequestPermissionsResult(code, p, r); bridge.permissionsAnswered(code) }
     @Deprecated("Deprecated in Java") override fun onBackPressed() {

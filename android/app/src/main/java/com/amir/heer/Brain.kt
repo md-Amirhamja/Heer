@@ -43,7 +43,7 @@ class Brain private constructor(private val ctx: Context) {
        A heavy brain must never take the whole phone down: the graphics chip (which also draws the screen) is used only if you turn it on,
        she lets go of the memory when you leave the app or when the phone runs short, and she stops by herself if the phone or the app went down twice while she was thinking. */
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
-    private val sleep = Runnable { kotlin.concurrent.thread(name = "brain-sleep") { close() } }
+    private val sleep = Runnable { kotlin.concurrent.thread(name = "brain-sleep") { close(); Ear.get(ctx).free() } }
     @Volatile private var work = 0
     init { if (store.pref("busy") == "1") { store.pref("busy", ""); store.pref("falls", ((store.pref("falls")?.toIntOrNull() ?: 0) + 1).toString()); store.pref("gpuOn", "") } }
     private fun resting() = (store.pref("falls")?.toIntOrNull() ?: 0) >= 2
@@ -57,8 +57,11 @@ class Brain private constructor(private val ctx: Context) {
     private inline fun <T> careful(f: () -> T): T { store.pref("busy", "1"); work++; try { return f() } finally { work--; store.pref("busy", "") } }
 
     fun ram(): Double { val m = ActivityManager.MemoryInfo(); ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(m); return Math.round(m.totalMem / 1e8) / 10.0 }
-    fun fits() = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty() && ram() >= 5.4
-    private fun whole() = file.exists() && file.length() == SIZE
+    fun fits() = android.os.Process.is64Bit() && ram() >= 5.4
+    /** A small phone: fewer moving things, less memory. The user can change it in Settings. */
+    fun small() = ctx.getSystemService(ActivityManager::class.java).isLowRamDevice || ram() < 4.6 || !android.os.Process.is64Bit() || Runtime.getRuntime().availableProcessors() < 6
+    fun lite() = when (store.pref("lite")) { "on" -> true; "off" -> false; else -> small() }
+    private fun whole() = android.os.Process.is64Bit() && file.exists() && file.length() == SIZE
 
     fun state(): JSONObject {
         val o = JSONObject().put("fits", fits()).put("size", SIZE).put("ready", whole()).put("loaded", engine != null).put("loading", loading).put("gpu", gpu).put("chip", store.pref("gpuOn") == "1").put("resting", resting()).put("first", store.pref("first")?.toLongOrNull() ?: 0)

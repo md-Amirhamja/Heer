@@ -13,4 +13,5 @@ import { chat, parse as p2 } from '../app/src/main/assets/www/quick.js';
   for (const t of ['hi', 'Hey Heer', 'how are you?', 'কেমন আছো?', 'why are you you too slow', 'tell me a joke', 'তোমার নাম কী?', 'thanks', 'what can you do']) eq(!!chat(t), true, t);
   for (const t of ['hi can you explain gravity', 'how are you made', 'why is the sky blue', 'good food in Dhaka', 'কেমন আছে বাংলাদেশের অর্থনীতি']) eq(!!chat(t), false, t);
   for (const [t, s] of [['show the cat', true], ['hide the cat', false], ['open cat', true], ['বিড়ালটা দেখাও', true], ['বিড়াল আনো', true], ['বিড়ালটা সরাও', false]]) eq(JSON.stringify(p2(t)), JSON.stringify([{ tool: 'cat', args: { show: s } }]), t);
+  for (const [t, e] of [['what is 25 x 4', '25*4'], ['২৫ গুণ ৪ কত', '25*4'], ['120 + 45 = ?', '120 + 45'], ['100 divided by 8', '100/8'], ['call 01711-111111', null], ['20 minutes', null], ['01711111111', null], ['15% of 200', '15% of 200']]) { const r = p2(t); eq(r?.[0].tool === 'calculate' ? r[0].args.expression : null, e, t); }
   console.log(bad ? 'small talk: ' + bad + ' wrong' : 'small talk ok'); if (bad) process.exitCode = 1; }

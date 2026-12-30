@@ -12,9 +12,9 @@ android {
         applicationId = "com.amir.heer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 14
+        versionCode = 15
         (findProperty("code") as String?)?.let { versionCode = it.toInt() } // only for testing updates
-        versionName = "1.2.2"
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += (findProperty("abis") as String? ?: "arm64-v8a").split(",") }
     }
@@ -23,7 +23,7 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { buildConfig = true }
     androidResources { noCompress += listOf("onnx") }
-    packaging { jniLibs { useLegacyPackaging = true; pickFirsts += "**/libonnxruntime.so"; excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so") } }
+    packaging { jniLibs { useLegacyPackaging = true; pickFirsts += "**/libonnxruntime.so"; excludes += listOf("lib/armeabi-v7a/libLiteRt*.so", "lib/armeabi-v7a/liblitert_jni.so", "**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so") } }
     lint { checkReleaseBuilds = false }
 }
 kotlin { jvmToolchain(21); compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

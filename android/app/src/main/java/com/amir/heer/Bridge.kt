@@ -33,7 +33,7 @@ class Bridge(val act: MainActivity, private val web: WebView) {
         "sql" -> store.query(a.getString("q"), a.optJSONArray("p"))
         "secret.set" -> store.secret(a.getString("k"), a.optString("v"))
         "secret.has" -> store.secret(a.getString("k")) != null
-        "info" -> JSONObject().put("version", BuildConfig.VERSION_NAME).put("android", Build.VERSION.SDK_INT).put("model", "${Build.MANUFACTURER} ${Build.MODEL}").put("ram", brain.ram()).put("brainFits", brain.fits()).put("locked", act.locked())
+        "info" -> JSONObject().put("version", BuildConfig.VERSION_NAME).put("android", Build.VERSION.SDK_INT).put("model", "${Build.MANUFACTURER} ${Build.MODEL}").put("ram", brain.ram()).put("brainFits", brain.fits()).put("lite", brain.lite()).put("locked", act.locked())
         "perms" -> perms()
         "ask" -> { val need = strings(a.getJSONArray("p")).mapNotNull(::permission).filter { act.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }; if (need.isEmpty()) perms() else { val code = nextCode++; synchronized(waiting) { waiting[code] = { reply(id, true, perms()) } }; act.runOnUiThread { act.requestPermissions(need.toTypedArray(), code) }; LATER } }
         "http" -> net.fetch(a, store) { event("net", JSONObject().put("id", a.optInt("stream")).put("d", it)) }

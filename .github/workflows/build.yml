@@ -45,12 +45,13 @@ jobs:
   phone:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { api: [33, 34, 35] } }
+    strategy: { fail-fast: false, matrix: { include: [ { api: 30, arch: x86, ram: 2048M, cores: 2 }, { api: 33, arch: x86_64, ram: 4096M, cores: 4 }, { api: 34, arch: x86_64, ram: 4096M, cores: 4 }, { api: 35, arch: x86_64, ram: 4096M, cores: 4 } ] } } # 30 is a small, old 32-bit phone
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: node android/test/quick.test.mjs
+      - run: bash android/bundle.sh && git diff --stat --exit-code android/app/src/main/assets/www/old
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
@@ -60,18 +61,18 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: |
-          for c in 9001 9002; do gradle assembleDebug -Pabis=x86_64 -Pcode=$c --console=plain -q; cp app/build/outputs/apk/debug/app-debug.apk /tmp/heer-$c.apk; done
-          gradle assembleDebug assembleDebugAndroidTest -Pabis=x86_64,arm64-v8a --console=plain
+          for c in 9001 9002; do gradle assembleDebug -Pabis=${{ matrix.arch }} -Pcode=$c --console=plain -q; cp app/build/outputs/apk/debug/app-debug.apk /tmp/heer-$c.apk; done
+          gradle assembleDebug assembleDebugAndroidTest -Pabis=${{ matrix.arch }} --console=plain
         working-directory: android
       - name: Use her on a virtual phone
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
-          arch: x86_64
+          arch: ${{ matrix.arch }}
           profile: pixel_7
-          cores: 4
-          ram-size: 4096M
+          cores: ${{ matrix.cores }}
+          ram-size: ${{ matrix.ram }}
           heap-size: 512M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none

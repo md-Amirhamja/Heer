@@ -1,0 +1,2 @@
+/* Only for phones whose Android System WebView is old: it does not know "gap" yet. */
+#log>*+*{margin-top:8px}#hello button{margin:0 8px 8px 0}.stack>*+*{margin-top:8px}.gap>*,.obb>*,#ab>*{margin-right:8px}.pick button{margin:0}.row>*+*{margin-left:10px}header>*+*{margin-left:12px}#ab.list>*{margin:0 0 8px}
