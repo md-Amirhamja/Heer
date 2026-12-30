@@ -39,12 +39,29 @@ class Brain private constructor(private val ctx: Context) {
     @Volatile var gpu = false; private set
     @Volatile private var loading = false
 
+    /* ---- the phone comes first ----
+       A heavy brain must never take the whole phone down: the graphics chip (which also draws the screen) is used only if you turn it on,
+       she lets go of the memory when you leave the app or when the phone runs short, and she stops by herself if the phone or the app went down twice while she was thinking. */
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val sleep = Runnable { kotlin.concurrent.thread(name = "brain-sleep") { close() } }
+    @Volatile private var work = 0
+    init { if (store.pref("busy") == "1") { store.pref("busy", ""); store.pref("falls", ((store.pref("falls")?.toIntOrNull() ?: 0) + 1).toString()); store.pref("gpuOn", "") } }
+    private fun resting() = (store.pref("falls")?.toIntOrNull() ?: 0) >= 2
+    fun again(): JSONObject { store.pref("falls", "0"); return state() }
+    fun chip(on: Boolean): JSONObject { store.pref("gpuOn", if (on) "1" else ""); close(); return state() }
+    private fun memory() = ActivityManager.MemoryInfo().also { ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+    private fun tight() = memory().let { it.lowMemory || it.availMem < 1_100_000_000L }
+    fun away() { main.removeCallbacks(sleep); main.postDelayed(sleep, 45_000) }
+    fun back() = main.removeCallbacks(sleep)
+    fun short() { if (work == 0) main.post(sleep) }
+    private inline fun <T> careful(f: () -> T): T { store.pref("busy", "1"); work++; try { return f() } finally { work--; store.pref("busy", "") } }
+
     fun ram(): Double { val m = ActivityManager.MemoryInfo(); ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(m); return Math.round(m.totalMem / 1e8) / 10.0 }
     fun fits() = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty() && ram() >= 5.4
     private fun whole() = file.exists() && file.length() == SIZE
 
     fun state(): JSONObject {
-        val o = JSONObject().put("fits", fits()).put("size", SIZE).put("ready", whole()).put("loaded", engine != null).put("loading", loading).put("gpu", gpu).put("first", store.pref("first")?.toLongOrNull() ?: 0)
+        val o = JSONObject().put("fits", fits()).put("size", SIZE).put("ready", whole()).put("loaded", engine != null).put("loading", loading).put("gpu", gpu).put("chip", store.pref("gpuOn") == "1").put("resting", resting()).put("first", store.pref("first")?.toLongOrNull() ?: 0)
         val id = store.pref("dl")?.toLongOrNull() ?: return o; if (whole()) return o
         dm.query(DownloadManager.Query().setFilterById(id)).use { c -> if (c.moveToFirst()) { val s = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)); o.put("done", c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))); o.put("getting", s == DownloadManager.STATUS_RUNNING || s == DownloadManager.STATUS_PENDING || s == DownloadManager.STATUS_PAUSED).put("waiting", s == DownloadManager.STATUS_PAUSED).put("failed", s == DownloadManager.STATUS_FAILED) } }
         return o
@@ -61,33 +78,33 @@ class Brain private constructor(private val ctx: Context) {
 
     @Synchronized fun load(): JSONObject {
         if (engine != null) return state(); if (!whole()) error("My offline brain is not downloaded yet.")
+        if (resting()) error("My offline brain was too heavy for this phone, so I turned it off. You can use an online brain in Settings, or try again there.")
+        if (tight()) error("The phone is short of memory now. Close some other apps and ask me again.")
         loading = true
         try {
-            val room = if (ram() >= 7.2) 8192 else 4096
-            // The graphics chip is usually several times faster. After a crash with it, or if it was slow on this phone, the processor does the work.
-            val slow = (store.pref("rate.gpu")?.toFloatOrNull() ?: 99f) < 14f; val better = (store.pref("rate.cpu")?.toFloatOrNull() ?: 99f) > (store.pref("rate.gpu")?.toFloatOrNull() ?: 99f)
-            if (store.pref("gpuTry") == "1") { store.pref("gpuTry", ""); if (store.pref("fast") != "off") store.pref("fast", "off") else store.pref("gpuOff", "1") }
-            val tries = if (store.pref("gpuOff") == "1" || slow && better) listOf(false, true) else listOf(true, false); var last: Throwable? = null
-            val cache = File(ctx.noBackupFilesDir, "brain").apply { mkdirs() }.path // kept, so the graphics chip is prepared only once
-            for (g in tries) try { if (g) store.pref("gpuTry", "1"); val e = Engine(EngineConfig(modelPath = file.path, backend = if (g) Backend.GPU() else Backend.CPU(), maxNumTokens = room, cacheDir = cache)); e.initialize(); engine = e; gpu = g; break } catch (e: Throwable) { last = e; if (g) store.pref("gpuTry", "") }
+            val room = if (ram() >= 11) 8192 else 4096; val cores = Runtime.getRuntime().availableProcessors()
+            val tries = if (store.pref("gpuOn") == "1") listOf(true, false) else listOf(false); var last: Throwable? = null
+            val cache = File(ctx.noBackupFilesDir, "brain").apply { mkdirs() }.path
+            // Half of the processor stays free for the phone itself.
+            for (g in tries) try { val e = Engine(EngineConfig(modelPath = file.path, backend = if (g) Backend.GPU() else Backend.CPU((cores / 2).coerceIn(2, 4)), maxNumTokens = room, cacheDir = cache)); e.initialize(); engine = e; gpu = g; break } catch (e: Throwable) { last = e }
             if (engine == null) throw last ?: IllegalStateException("The offline brain did not start.")
             return state()
         } finally { loading = false }
     }
 
     /** Opens the talk {key, system, history, tools} and reads it through, so the first answer does not have to wait for that. */
-    @Synchronized fun warm(a: JSONObject): Boolean { if (!whole()) return false; load(); if (talk == null || a.getString("key") != talkKey) begin(a); store.pref("gpuTry", ""); return true }
+    @Synchronized fun warm(a: JSONObject): Boolean { if (!whole() || resting() || engine == null && tight()) return false; careful { load(); if (talk == null || a.getString("key") != talkKey) begin(a) }; return true }
     private fun begin(a: JSONObject) {
         talk?.close(); talk = null; talkKey = ""
-        fun make(fast: Boolean) = engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(a.getString("system")), initialMessages = messages(a.getJSONArray("history")), tools = tools(a.optJSONArray("tools")), samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.3), automaticToolCalling = false, prefillPrefaceOnInit = true, enableSpeculativeDecoding = if (fast) true else null))
-        val fast = gpu && store.pref("fast") != "off" // guesses several words at once on the graphics chip
-        talk = if (fast) runCatching { make(true) }.getOrElse { store.pref("fast", "off"); make(false) } else make(false); talkKey = a.getString("key")
+        fun make() = engine!!.createConversation(ConversationConfig(systemInstruction = Contents.of(a.getString("system")), initialMessages = messages(a.getJSONArray("history")), tools = tools(a.optJSONArray("tools")), samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.3), automaticToolCalling = false, prefillPrefaceOnInit = true))
+        talk = make(); talkKey = a.getString("key")
     }
 
     /** {key, system, history, tools, input, think}. The same key continues the talk, so she does not read everything again. */
-    @Synchronized fun ask(a: JSONObject, part: (String) -> Unit): JSONObject {
+    @Synchronized fun ask(a: JSONObject, part: (String) -> Unit): JSONObject = careful { think(a, part) }.also { store.pref("falls", "0"); if (memory().lowMemory) main.post(sleep) }
+    private fun think(a: JSONObject, part: (String) -> Unit): JSONObject {
         val t0 = SystemClock.elapsedRealtime(); var t1 = 0L
-        load(); val key = a.getString("key"); val full = (talk?.getTokenCount() ?: 0) > (if (ram() >= 7.2) 6000 else 2700)
+        load(); val key = a.getString("key"); val full = (talk?.getTokenCount() ?: 0) > (if (ram() >= 11) 6000 else 2700)
         if (talk == null || key != talkKey || full) {
             if (full && key == talkKey) { talkKey = ""; return JSONObject().put("again", true) }
             begin(a)
@@ -101,8 +118,8 @@ class Brain private constructor(private val ctx: Context) {
             override fun onDone() = end.countDown()
             override fun onError(throwable: Throwable) { bad = throwable; end.countDown() }
         }, thinkingConfig = ThinkingConfig(a.optBoolean("think"), 600))
-        end.await(); store.pref("gpuTry", ""); bad?.let { talkKey = ""; throw it }
-        if (t1 > 0 && !a.optBoolean("think")) { store.pref("first", (t1 - t0).toString()); val ms = SystemClock.elapsedRealtime() - t1; if (said.length > 80 && ms > 300) store.pref(if (gpu) "rate.gpu" else "rate.cpu", (said.length * 1000f / ms).toString()) }
+        end.await(); bad?.let { talkKey = ""; throw it }
+        if (t1 > 0 && !a.optBoolean("think")) { store.pref("first", (t1 - t0).toString()) }
         return JSONObject().put("content", said.toString()).put("calls", calls)
     }
     fun stop(): Boolean { runCatching { talk?.cancelProcess() }; talkKey = ""; return true }

@@ -41,6 +41,8 @@ class Bridge(val act: MainActivity, private val web: WebView) {
         "brain.state" -> brain.state()
         "brain.get" -> brain.download()
         "brain.drop" -> brain.remove()
+        "brain.again" -> brain.again()
+        "brain.chip" -> brain.chip(a.getBoolean("on"))
         "brain.load" -> brain.load()
         "brain.warm" -> brain.warm(a)
         "brain.ask" -> brain.ask(a) { event("think", JSONObject().put("id", a.optInt("stream")).put("d", it)) }

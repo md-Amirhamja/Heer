@@ -54,15 +54,15 @@ class MainActivity : Activity() {
                     if (r.url.scheme == "https" || r.url.scheme == "http") runCatching { startActivity(Intent(Intent.ACTION_VIEW, r.url)) }
                     return true
                 }
-                override fun onPageFinished(v: WebView, url: String) { ready = true; if (woken) { woken = false; bridge.event("wake", locked()) }; if (updating) { updating = false; bridge.event("update", true) } }
-                override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { recreate(); return true }
+                override fun onPageFinished(v: WebView, url: String) { ready = true; v.postDelayed({ (v.parent as? View)?.setBackgroundColor(0xFF07050F.toInt()) }, 1500); if (woken) { woken = false; bridge.event("wake", locked()) }; if (updating) { updating = false; bridge.event("update", true) } }
+                override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { bridge.brain.short(); recreate(); return true }
             }
             webChromeClient = object : WebChromeClient() { override fun onPermissionRequest(r: PermissionRequest) = r.deny() }
         }
         bridge = Bridge(this, web)
         web.addJavascriptInterface(bridge, "HeerPhone")
         // A web page ignores the padding of its own view, so a frame around it keeps clear of the status bar and the keyboard.
-        val frame = FrameLayout(this).apply { setBackgroundColor(0xFF07050F.toInt()); addView(web, FrameLayout.LayoutParams(-1, -1)) }
+        val frame = FrameLayout(this).apply { setBackgroundResource(R.drawable.start); addView(web, FrameLayout.LayoutParams(-1, -1)) }; web.setBackgroundColor(0)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(frame)
         ViewCompat.setOnApplyWindowInsetsListener(frame) { v, i ->
@@ -89,10 +89,16 @@ class MainActivity : Activity() {
     fun hideFromLock() { if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false) } else @Suppress("DEPRECATION") window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON); if (locked()) moveTaskToBack(true) }
 
     override fun onResume() { super.onResume(); web.onResume(); if (::bridge.isInitialized && ready) bridge.event("resume", locked()); Updates.goOn(this) }
-    override fun onStop() { super.onStop(); if (!isChangingConfigurations) { bridge.voice.stopAll(); bridge.event("hidden", true); if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(false) } }
+    override fun onStart() { super.onStart(); if (::bridge.isInitialized) bridge.brain.back() }
+    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (::bridge.isInitialized && (level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND)) bridge.brain.short() }
+    override fun onStop() { super.onStop(); if (::bridge.isInitialized) bridge.brain.away(); if (!isChangingConfigurations) { bridge.voice.stopAll(); bridge.event("hidden", true); if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(false) } }
     override fun onDestroy() { bridge.close(); web.destroy(); super.onDestroy() }
     override fun onRequestPermissionsResult(code: Int, p: Array<out String>, r: IntArray) { super.onRequestPermissionsResult(code, p, r); bridge.permissionsAnswered(code) }
-    @Deprecated("Deprecated in Java") override fun onBackPressed() { web.evaluateJavascript("window.onBack&&onBack()") { if (it != "true") moveTaskToBack(true) } }
+    @Deprecated("Deprecated in Java") override fun onBackPressed() {
+        // If the page is too busy to answer, "back" must still work.
+        var done = false; web.postDelayed({ if (!done) { done = true; moveTaskToBack(true) } }, 700)
+        web.evaluateJavascript("window.onBack&&onBack()") { if (!done) { done = true; if (it != "true") moveTaskToBack(true) } }
+    }
 
     companion object { const val HOST = "appassets.androidplatform.net" }
 }

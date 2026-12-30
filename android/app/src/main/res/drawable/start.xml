@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Her logo while she starts, so the screen is never just black. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="@color/bg" /><item android:drawable="@drawable/ic_fg" android:gravity="center" android:width="216dp" android:height="216dp" /></layer-list>

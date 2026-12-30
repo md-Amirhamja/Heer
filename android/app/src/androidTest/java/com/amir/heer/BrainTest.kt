@@ -1,0 +1,31 @@
+package com.amir.heer
+
+import android.content.Intent
+import android.os.Debug
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The real offline brain on a phone: does she answer, let go of the memory, and stop herself when a phone cannot carry her? Only with -e brain yes, because it needs the 2.5 GB file. */
+@RunWith(AndroidJUnit4::class)
+class BrainTest {
+    @Test fun thinksAndLetsGo() {
+        if (InstrumentationRegistry.getArguments().getString("brain") != "yes") return
+        val ins = InstrumentationRegistry.getInstrumentation(); val c = ins.targetContext; val b = Brain.get(c); val s = Store.get(c)
+        fun say(x: String) { Log.i("BrainTest", x) }; fun mb() = Debug.MemoryInfo().also { Debug.getMemoryInfo(it) }.let { it.totalPrivateDirty / 1024 }
+        val a = ins.startActivitySync(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        assertTrue(b.state().toString(), b.state().getBoolean("ready")); say("before ${mb()} MB, ram ${b.ram()}")
+        val q = JSONObject().put("key", "t").put("system", "You are Heer, a helpful assistant.").put("history", JSONArray()).put("tools", JSONArray())
+        assertTrue(b.warm(q)); say("warm ${mb()} MB, graphics chip ${b.gpu}"); assertFalse(b.gpu)
+        var parts = 0; val r = b.ask(JSONObject(q.toString()).put("input", JSONObject().put("role", "user").put("content", "What is the capital of Bangladesh? One word.")).put("think", false)) { parts++ }
+        say("answer ${r.getString("content")} after ${s.pref("first")} ms, ${mb()} MB"); assertTrue(r.toString(), r.getString("content").contains("Dhaka")); assertEquals("0", s.pref("falls")); assertEquals("", s.pref("busy"))
+        ins.runOnMainSync { a.moveTaskToBack(true) }; Thread.sleep(55000); assertFalse("still in memory", b.state().getBoolean("loaded")); say("away ${mb()} MB")
+        assertTrue(b.ask(JSONObject(q.toString()).put("input", JSONObject().put("role", "user").put("content", "Say the word blue.")).put("think", false)) {}.getString("content").lowercase().contains("blue"))
+        s.pref("falls", "2"); assertTrue(b.state().getBoolean("resting")); assertFalse(b.warm(q)); assertTrue(runCatching { b.close(); b.load() }.isFailure); b.again(); assertFalse(b.state().getBoolean("resting")); say("done")
+    }
+}
