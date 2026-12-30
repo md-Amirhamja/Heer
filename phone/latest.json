@@ -1,8 +1,8 @@
 {
- "version": "1.3.0",
- "code": 15,
- "url": "https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.3.0-android.apk",
- "sha256": "de7f79484cdc2b3844143025178c5423cbc461408398f4c2d0c0d94d1d04b218",
- "en": "Heer now runs on small and older phones too (2 GB, 32-bit), with a light mode and answers without a brain.",
- "bn": "এখন কম RAM আর পুরোনো ফোনেও (২ জিবি, ৩২-বিট) Heer হালকাভাবে চলে। ব্রেইন ছাড়াও সহজ প্রশ্নের উত্তর দেয়।"
+ "version": "1.4.0",
+ "code": 16,
+ "url": "https://github.com/md-Amirhamja/Heer/raw/main/phone/Heer-1.4.0-android.apk",
+ "sha256": "9c444b2f162e6745dc1f17e7f380ba09e7be7d76afd2339a399526d855da90ee",
+ "en": "Offline first: Heer never goes online without your yes. The offline brain now also runs on 3 GB phones.",
+ "bn": "সব অফলাইন: তুমি হ্যাঁ না বললে Heer অনলাইনে যায় না। অফলাইন ব্রেইন এখন ৩ জিবির ফোনেও চলে।"
 }
